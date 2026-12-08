@@ -1,12 +1,12 @@
-const APP_VERSION = "v1.0.0";
+const APP_VERSION = "v1.0.1";
 const CACHE_NAME = `apriltag-6dof-${APP_VERSION}`;
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png"
 ];
 
 self.addEventListener("install", (event) => {

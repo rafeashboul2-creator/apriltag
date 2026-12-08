@@ -1,8 +1,8 @@
 {
   "name": "AprilTag 36h11 — محرك التتبع البصري 6-DoF",
   "short_name": "AprilTag 6-DoF",
-  "description": "تطبيق تتبع AprilTag (tag36h11) وقياس المسافة والزوايا 6-DoF بدقة عالية ويعمل 100% بدون إنترنت.",
-  "start_url": "./index.html",
+  "description": "تطبيق تتبع AprilTag (tag36h11) وقياس المسافة والزوايا 6-DoF ويعمل 100% بدون إنترنت.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -12,19 +12,19 @@
   "background_color": "#111214",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-maskable-512.png",
+      "src": "./icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
