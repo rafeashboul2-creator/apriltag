@@ -1,0 +1,4535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#111214" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; connect-src 'none';" />
+  <title>AprilTag 36h11 — محرك التتبع البصري السريع 6-DoF</title>
+  <style>
+    :root {
+      --bg-app: #111214;
+      --bg-card: #1A1C1F;
+      --bg-elevated: #24272C;
+      --bg-input: #101113;
+      --hud-surface: rgba(18, 20, 23, 0.94);
+      --hud-pill: rgba(16, 18, 21, 0.88);
+      --hud-border: rgba(255, 255, 255, 0.14);
+      --text-main: #F8F5F0;
+      --text-muted: #ABA59B;
+      --text-dim: #7C7870;
+      --border: rgba(250, 246, 239, 0.09);
+      --border-strong: rgba(250, 246, 239, 0.18);
+      --accent: #F06A24;
+      --accent-soft: rgba(240, 106, 36, 0.16);
+      --emerald: #10B981;
+      --emerald-bright: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --amber: #F59E0B;
+      --red: #EF4444;
+      --red-solid: #DC2626;
+      --red-solid-border: #B91C1C;
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.48);
+      --radius: 16px;
+      --radius-sm: 11px;
+    }
+    html[data-theme="ivory"] {
+      --bg-app: #F6F2EA;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #EFE9DD;
+      --bg-input: #F8F5EE;
+      --hud-surface: rgba(252, 249, 244, 0.96);
+      --hud-pill: rgba(18, 20, 23, 0.86);
+      --hud-border: rgba(21, 23, 26, 0.14);
+      --text-main: #15171A;
+      --text-muted: #50545B;
+      --text-dim: #777C84;
+      --border: rgba(21, 23, 26, 0.09);
+      --border-strong: rgba(21, 23, 26, 0.18);
+      --accent: #E25B15;
+      --accent-soft: rgba(226, 91, 21, 0.12);
+      --emerald: #059669;
+      --emerald-bright: #047857;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --shadow-card: 0 2px 10px rgba(21, 23, 26, 0.06);
+      --shadow-float: 0 10px 26px rgba(21, 23, 26, 0.18);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .mono,
+    .dist-primary,
+    .dist-sub,
+    .metric-val,
+    .status-pill,
+    .size-chip,
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .lucide {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .lucide-sm { width: 13.5px; height: 13.5px; }
+    .lucide-nav { width: 20px; height: 20px; stroke-width: 1.9; }
+
+    /* Native App Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 40;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      height: 34px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dot.locked {
+      background: var(--emerald);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    }
+    .status-speed {
+      color: var(--text-dim);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    /* Native Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      min-height: 34px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+    }
+    .btn-cam {
+      min-height: 36px;
+      padding: 7px 11px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.1px;
+    }
+    .btn-accent {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .btn-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .btn-emerald-solid {
+      background: var(--emerald);
+      color: #FFFFFF;
+      border-color: var(--emerald);
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.28);
+    }
+    .btn-stop-solid {
+      background: var(--red-solid) !important;
+      color: #FFFFFF !important;
+      border-color: var(--red-solid-border) !important;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.36);
+    }
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.14);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.42);
+    }
+    html[data-theme="ivory"] .btn-danger {
+      background: rgba(220, 38, 38, 0.09);
+      color: #B91C1C;
+      border-color: rgba(220, 38, 38, 0.36);
+    }
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.22);
+      color: #FCD34D;
+      border-color: var(--amber);
+    }
+    html[data-theme="ivory"] .btn-amber {
+      color: #B45309;
+    }
+    .size-chip {
+      background: var(--accent-soft);
+      border: 1px solid rgba(240, 106, 36, 0.55);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 0 9px;
+      height: 34px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease;
+    }
+    .size-chip:active { transform: scale(0.95); }
+
+    /* Quick Size Popover & Native Modal */
+    .popover {
+      display: none;
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      max-width: 380px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      z-index: 65;
+      box-shadow: var(--shadow-float);
+    }
+    .popover.show { display: block; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 90;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .modal-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .view.active { display: flex; }
+    #view-tracker.active {
+      overflow: hidden;
+      padding: 8px 8px calc(66px + env(safe-area-inset-bottom, 0px));
+      gap: 7px;
+    }
+
+    /* Camera Viewport */
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: #0B0C0E;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      touch-action: none;
+      box-shadow: var(--shadow-card);
+    }
+    #mainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-badge {
+      position: absolute;
+      top: 10px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--hud-pill);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #F8F5F0;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 12;
+      transition: border-color 0.18s ease, color 0.18s ease;
+    }
+    .hud-badge.locked {
+      border-color: rgba(16, 185, 129, 0.9);
+      color: #34D399;
+    }
+    .hud-left { left: 10px; }
+    .hud-mode-pills {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 14;
+      display: inline-flex;
+      background: var(--hud-pill);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .mode-tab {
+      background: transparent;
+      border: none;
+      color: #D2CCC1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+    .mode-tab.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .hud-calib-toggle {
+      display: none;
+      position: absolute;
+      top: 44px;
+      left: 10px;
+      z-index: 15;
+      background: var(--hud-pill);
+      color: #F8F5F0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      gap: 5px;
+      align-items: center;
+    }
+    .hud-calib-toggle.visible { display: inline-flex; }
+    .hud-calib-toggle.active { border-color: var(--amber); color: #FCD34D; }
+    .hud-calib-bar {
+      display: none;
+      position: absolute;
+      top: 78px;
+      left: 10px;
+      right: 10px;
+      background: rgba(16, 18, 21, 0.95);
+      border: 1px solid var(--amber);
+      border-radius: 14px;
+      padding: 9px 11px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 16;
+    }
+    .hud-calib-bar.show { display: flex; }
+    .hud-calib-bar.aligned { border-color: var(--emerald); }
+
+    /* Native Floating Collapsible Bottom Sheet (GPU-friendly opaque surface) */
+    .floating-sheet {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      background: var(--hud-surface);
+      border: 1px solid var(--hud-border);
+      border-radius: 18px;
+      padding: 5px 12px 9px;
+      box-shadow: var(--shadow-float);
+      touch-action: none;
+      transition: border-color 0.2s ease, padding 0.2s ease;
+    }
+    .floating-sheet.expanded { padding: 6px 12px 12px; }
+    .floating-sheet.held {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 1.5px var(--emerald), var(--shadow-float);
+    }
+    .sheet-handle-wrap {
+      width: 100%;
+      padding: 3px 0 6px;
+      display: flex;
+      justify-content: center;
+      cursor: grab;
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    .floating-sheet.expanded .sheet-handle {
+      width: 46px;
+      background: var(--emerald);
+    }
+    .sheet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sheet-dist-group {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: 0;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .dist-primary {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--emerald-bright);
+      letter-spacing: -0.5px;
+      line-height: 1.05;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease;
+    }
+    .dist-primary.stale { opacity: 0.55; }
+    .dist-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .floating-sheet.expanded .sheet-dist-group { gap: 5px; }
+    .floating-sheet.expanded .dist-primary { font-size: 20px; }
+    .floating-sheet.expanded .dist-sub { font-size: 11px; }
+    .floating-sheet.expanded .sheet-actions { gap: 4px; }
+    .floating-sheet.expanded .sheet-btn { padding: 4px 7px; gap: 3px; font-size: 10.5px; }
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .sheet-btn {
+      padding: 5px 8px;
+      min-height: 30px;
+      font-size: 11px;
+      border-radius: 9px;
+    }
+    .sheet-expanded-only { display: none; }
+    .floating-sheet.expanded .sheet-expanded-only { display: inline-flex; }
+    .pose-grid {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+    .floating-sheet.expanded .pose-grid { display: grid; }
+    .metric-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 5px;
+      text-align: center;
+    }
+    .metric-lbl { font-size: 9.5px; color: var(--text-dim); font-weight: 700; }
+    .metric-val { font-size: 12.5px; font-weight: 800; margin-top: 2px; color: var(--text-main); }
+
+    /* Toast */
+    .hud-toast {
+      position: fixed;
+      top: calc(58px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #181A1E;
+      color: #F8F5F0;
+      border: 1px solid var(--emerald);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+      box-shadow: var(--shadow-float);
+    }
+    .hud-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .update-banner {
+      display: none;
+      position: fixed;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      right: 12px;
+      max-width: 420px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--emerald);
+      border-radius: 14px;
+      padding: 10px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 85;
+      box-shadow: var(--shadow-float);
+    }
+    .update-banner.show { display: flex; }
+
+    /* Native Grouped Settings Cards */
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-dim);
+      padding: 2px 6px 0;
+      letter-spacing: 0.2px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-card);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .card-icon-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .card-icon-badge.emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-of-type { padding-top: 0; }
+    .setting-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+    }
+    .setting-name { font-size: 12.5px; font-weight: 700; color: var(--text-main); }
+    .setting-desc { font-size: 10.5px; color: var(--text-dim); line-height: 1.4; }
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .field-row label { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+    select.compact-ctrl, input.compact-ctrl {
+      width: auto;
+      min-width: 126px;
+      max-width: 158px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Native Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-round {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .slider-round:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-muted);
+      border-radius: 50%;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+    }
+    .switch input:checked + .slider-round {
+      background-color: var(--emerald);
+      border-color: var(--emerald);
+    }
+    .switch input:checked + .slider-round:before {
+      transform: translateX(20px);
+      background-color: #FFFFFF;
+    }
+
+    /* Simulator Card */
+    .sim-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 9px 11px;
+      border-radius: 15px;
+    }
+    .sim-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sim-btn {
+      padding: 4px 8px;
+      min-height: 28px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+
+    /* Alerts & Notes */
+    .alert-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: var(--text-main);
+      padding: 9px 11px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+    .alert-box.show { display: block; }
+    .warn-note {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FCD34D;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      margin-bottom: 9px;
+      line-height: 1.45;
+    }
+    html[data-theme="ivory"] .warn-note { color: #B45309; }
+    .warn-note.show { display: block; }
+
+    /* Registry Items */
+    .reg-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-top: 7px;
+    }
+    .reg-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .reg-thumb {
+      width: 34px;
+      height: 34px;
+      background: #FFFFFF;
+      border-radius: 6px;
+      padding: 2px;
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+    }
+    .reg-badge { font-size: 12px; font-weight: 800; color: var(--emerald-bright); }
+    .focal-compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+    }
+
+    /* A4 Preview */
+    .a4-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .a4-sheet {
+      background: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+    }
+    .a4-sheet svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Native Bottom Navigation with Active Pill Indicator */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 45;
+      padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      padding: 3px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: color 0.16s ease;
+    }
+    .nav-icon-pill {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, transform 0.14s ease;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+    }
+    .nav-btn.active .nav-icon-pill {
+      background: var(--accent-soft);
+    }
+    .nav-btn:active .nav-icon-pill {
+      transform: scale(0.92);
+    }
+
+    /* Narrow Mobile Tuning (360px) */
+    @media (max-width: 380px) {
+      .topbar { padding-left: 7px; padding-right: 7px; gap: 4px; }
+      .btn-cam { padding: 6px 9px; font-size: 11.5px; gap: 4px; }
+      .status-pill { padding: 4px 7px; font-size: 10px; gap: 4px; }
+      .size-chip { padding: 0 7px; font-size: 10.5px; }
+      .dist-primary { font-size: 22px; }
+      .dist-sub { font-size: 11px; }
+      .floating-sheet.expanded .dist-primary { font-size: 18.5px; }
+      .floating-sheet.expanded .dist-sub { font-size: 10.5px; }
+      .floating-sheet.expanded .sheet-btn { padding: 4px 6px; font-size: 10px; gap: 3px; }
+      .sheet-btn { padding: 4px 7px; font-size: 10.5px; }
+      select.compact-ctrl, input.compact-ctrl { min-width: 118px; max-width: 152px; font-size: 11px; padding: 6px 6px; }
+    }
+
+    /* Print Mount */
+    #printMount { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printMount, #printMount * { visibility: visible; }
+      #printMount {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 210mm;
+      }
+      .print-page {
+        width: 210mm;
+        height: 297mm;
+        page-break-after: always;
+      }
+      .print-page:last-child { page-break-after: auto; }
+      @page { size: A4 portrait; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar (Camera button stays at far right in RTL for right-hand thumb) -->
+  <header class="topbar">
+    <button id="btnToggleCamera" class="btn btn-cam btn-emerald-solid" type="button">
+      <span id="camBtnIcon"><svg class="lucide" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+      <span id="camBtnLabel">تشغيل الكاميرا</span>
+    </button>
+    <div class="top-actions">
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusTag" class="mono">ID #---</span>
+        <span id="statusSpeed" class="mono status-speed">--</span>
+      </div>
+      <button id="btnQuickSize" class="size-chip mono" type="button" title="تغيير مقاس التاج">
+        <span id="quickSizeLabel">16.0 cm</span>
+        <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+      </button>
+      <button id="btnTorch" class="btn btn-icon" type="button" style="display:none;" title="الكشاف">
+        <svg class="lucide" viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" x2="18" y1="6" y2="6"/><line x1="12" x2="12" y1="12" y2="12"/></svg>
+      </button>
+      <button id="btnThemeToggle" class="btn btn-icon" type="button" title="تبديل المظهر">
+        <svg class="lucide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Quick Tag Size Popover -->
+  <div id="quickSizePopover" class="popover">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="font-size:13px;">مقاس المربع الأسود للتاج (cm)</strong>
+      <button id="btnCloseQuickSize" class="btn btn-icon" style="width:28px; height:28px; min-height:28px;" type="button" title="إغلاق">
+        <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <input id="quickSizeInput" type="number" step="0.1" min="1" max="200" value="16.0" class="mono" />
+      <button id="btnQuickSet16" class="btn" type="button">16.0</button>
+    </div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+      <input id="chkSaveQuickToReg" type="checkbox" checked />
+      <span id="lblSaveQuickToReg">حفظ كمقاس افتراضي للتاج المرصود</span>
+    </label>
+    <button id="btnApplyQuickSize" class="btn btn-accent" style="width:100%;" type="button">تطبيق المقاس</button>
+  </div>
+
+  <!-- Native In-Page Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <div id="confirmModalTitle" class="modal-title">استعادة إعدادات المصنع</div>
+      <div id="confirmModalDesc" class="modal-desc">سيتم مسح جميع التاجات المسجلة وإعادة ضبط المعايرة وإعدادات التطبيق إلى القيم الافتراضية.</div>
+      <div class="modal-actions">
+        <button id="btnCancelResetModal" class="btn" type="button">إلغاء</button>
+        <button id="btnConfirmResetModal" class="btn btn-stop-solid" type="button">تأكيد المسح</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hudToast" class="hud-toast"></div>
+  <div id="updateBanner" class="update-banner" role="status" aria-live="polite">
+    <span style="font-size:12px; font-weight:700; color:var(--text-main);">يتوفر إصدار جديد جاهز للتطبيق</span>
+    <div style="display:flex; gap:6px;">
+      <button id="btnDismissUpdate" class="btn" style="padding:5px 8px; min-height:30px; font-size:11px;" type="button">لاحقاً</button>
+      <button id="btnApplyUpdate" class="btn btn-emerald-solid" style="padding:5px 10px; min-height:30px; font-size:11px;" type="button">تحديث الآن</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: TRACKER -->
+  <main id="view-tracker" class="view active">
+    <div id="cameraAlert" class="alert-box"></div>
+    <div id="viewportWrap" class="viewport-wrap">
+      <canvas id="mainCanvas"></canvas>
+      <div id="roiStatusBadge" class="hud-badge hud-left">○ بحث...</div>
+      <div class="hud-mode-pills">
+        <button class="mode-tab active" data-vmode="quad" type="button">2D</button>
+        <button class="mode-tab" data-vmode="radar" type="button">رادار</button>
+        <button class="mode-tab" data-vmode="cube" type="button">3D</button>
+      </div>
+      <button id="btnToggleHudCalibMode" class="hud-calib-toggle" type="button">
+        <svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>معايرة</span>
+      </button>
+      <div id="hudCalibBar" class="hud-calib-bar">
+        <div>
+          <div id="hudAlignTitle" style="font-size:11.5px; font-weight:800; color:#F8F5F0;">وجّه الكاميرا نحو التاج</div>
+          <div id="hudAlignSub" class="mono" style="font-size:10px; color:#ABA59B;">قِف على بعد 1.00m باستقامة</div>
+        </div>
+        <button id="btnHudCalibrate" class="btn" type="button" disabled>تثبيت 1.00m</button>
+      </div>
+
+      <!-- Floating Collapsible Bottom Sheet -->
+      <section id="telemetrySheet" class="floating-sheet">
+        <div id="sheetDragHandle" class="sheet-handle-wrap" title="اسحب للأعلى أو الأسفل">
+          <div class="sheet-handle"></div>
+        </div>
+        <div class="sheet-bar">
+          <div class="sheet-dist-group">
+            <span id="valDistM" class="dist-primary mono">-.-- m</span>
+            <span id="valDistCm" class="dist-sub mono">--- cm</span>
+          </div>
+          <div class="sheet-actions">
+            <button id="btnHoldReading" class="btn sheet-btn sheet-expanded-only" type="button">
+              <svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>
+              <span>تثبيت</span>
+            </button>
+            <button id="btnCopyReading" class="btn sheet-btn sheet-expanded-only" type="button">
+              <svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span>نسخ</span>
+            </button>
+            <button id="btnToggleSheet" class="btn sheet-btn btn-emerald" type="button">
+              <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+              <span>القياسات</span>
+            </button>
+          </div>
+        </div>
+        <div id="poseGridBody" class="pose-grid">
+          <div class="metric-box"><div class="metric-lbl">X (إزاحة أفقية)</div><div id="valX" class="metric-val mono">--</div></div>
+          <div class="metric-box"><div class="metric-lbl">Y (إزاحة رأسية)</div><div id="valY" class="metric-val mono">--</div></div>
+          <div class="metric-box"><div class="metric-lbl">Z (عمق مباشر)</div><div id="valZ" class="metric-val mono">--</div></div>
+          <div class="metric-box"><div class="metric-lbl">Pitch (ميلان رأسي)</div><div id="valPitch" class="metric-val mono">--</div></div>
+          <div class="metric-box"><div class="metric-lbl">Yaw (انحراف جانبي)</div><div id="valYaw" class="metric-val mono">--</div></div>
+          <div class="metric-box"><div class="metric-lbl">Roll (دوران محوري)</div><div id="valRoll" class="metric-val mono">--</div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Interactive Simulator Card -->
+    <section id="simControlsCard" class="card sim-card">
+      <div class="sim-top">
+        <strong style="font-size:12px;">محاكاة (<span id="simSizeInline" class="mono">16.0</span> cm)</strong>
+        <div class="sim-controls">
+          <button id="btnSimIdPrev" class="btn sim-btn" type="button">-</button>
+          <span id="simIdDisplay" class="mono" style="font-size:11.5px; font-weight:800; padding:0 3px;">ID 1</span>
+          <button id="btnSimIdNext" class="btn sim-btn" type="button">+</button>
+          <button id="btnRotate90" class="btn sim-btn" type="button">90°</button>
+          <button id="btnResetView" class="btn sim-btn" type="button">توسيط</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted); margin-bottom:2px;">
+            <span>المسافة الافتراضية</span><span id="simDistLbl" class="mono">1.40 m</span>
+          </div>
+          <input id="simDistSlider" type="range" min="0.35" max="4.50" step="0.05" value="1.40" />
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted); margin-bottom:2px;">
+            <span>زاوية الدوران Roll</span><span id="simRollLbl" class="mono">0°</span>
+          </div>
+          <input id="simRollSlider" type="range" min="-180" max="180" step="1" value="0" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: UNIFIED SETTINGS HUB -->
+  <section id="view-calibration" class="view">
+    <div class="section-kicker">محرك الرؤية والطاقة</div>
+    <!-- 1. Camera & Vision Engine Settings -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge"><svg class="lucide" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
+          <span>إعدادات الكاميرا ومحرك الرؤية</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">وضع توفير البطارية</span>
+          <span class="setting-desc">تكييف معدل معالجة الإطارات تلقائياً عند الثبات لتقليل الحرارة والبطارية</span>
+        </div>
+        <select id="setPowerMode" class="compact-ctrl">
+          <option value="performance">أداء أقصى</option>
+          <option value="balanced" selected>متوازن</option>
+          <option value="saver">توفير طاقة</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">المقاس الافتراضي للتاج (cm)</span>
+          <span class="setting-desc">طول المربع الأسود الخارجي لأي تاج غير مسجل</span>
+        </div>
+        <input id="setDefaultTagSize" type="number" step="0.1" min="1" max="200" value="16.0" class="mono compact-ctrl" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">التتبع الموضعي السريع (ROI Lock)</span>
+          <span class="setting-desc">يركّز المعالجة حول التاج المقفل مع توقع الحركة لرفع السرعة والمدى</span>
+        </div>
+        <label class="switch">
+          <input id="chkRoiTracking" type="checkbox" checked />
+          <span class="slider-round"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">دقة البحث الشامل</span>
+          <span class="setting-desc">دقة المسح قبل قفل التاج (440px مثالي للسرعة)</span>
+        </div>
+        <select id="setProcRes" class="compact-ctrl">
+          <option value="360">360px (سرعة قصوى)</option>
+          <option value="440" selected>440px (متوازن سريع)</option>
+          <option value="560">560px (مدى بعيد)</option>
+          <option value="640">640px (دقة فائقة)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">استجابة وثبات الأرقام</span>
+          <span class="setting-desc">توازن سرعة تغيّر المتر مقابل منع الاهتزاز</span>
+        </div>
+        <select id="setSmoothPreset" class="compact-ctrl">
+          <option value="instant">فوري مباشر (100%)</option>
+          <option value="balanced" selected>سلس متوازن (افتراضي)</option>
+          <option value="ultra">ثبات فائق</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">تصحيح أخطاء القراءة (Hamming)</span>
+          <span class="setting-desc">تسامح قراءة البتات في الإضاءة الضعيفة</span>
+        </div>
+        <select id="setMaxHamming" class="compact-ctrl">
+          <option value="1">1 بت (صارم جداً)</option>
+          <option value="2" selected>2 بت (متوازن)</option>
+          <option value="3">3 بت (مسافات بعيدة)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">مهلة ثبات الرقم عند الحركة</span>
+          <span class="setting-desc">يمنع تحوّل الرقم إلى أصفار عند الاهتزاز العابر</span>
+        </div>
+        <select id="setHoldGraceMs" class="compact-ctrl">
+          <option value="450">450 ms (سريع)</option>
+          <option value="950" selected>950 ms (افتراضي)</option>
+          <option value="1500">1500 ms (أقصى ثبات)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-kicker">العدسة والمعايرة</div>
+    <!-- 2. Lens Calibration Settings -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge emerald"><svg class="lucide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" x2="12" y1="8" y2="8"/><line x1="3.95" x2="8.54" y1="6.06" y2="14"/><line x1="10.88" x2="15.46" y1="21.94" y2="14"/></svg></span>
+          <span>معايرة العدسة والبعد البؤري</span>
+        </div>
+      </div>
+      <div id="calibAspectWarn" class="warn-note">
+        ⚠ تغيّرت أبعاد أو اتجاه الشاشة مقارنة بوقت المعايرة السابقة؛ يُنصح بإعادة التثبيت على بعد 1.00m.
+      </div>
+      <div class="focal-compact-row">
+        <div>
+          <span style="color:var(--text-muted);">المعامل النشط: </span>
+          <strong id="focalFactorVal" class="mono">1.0500</strong>
+          <span id="calibStatusBadge" style="font-size:10.5px; font-weight:800; margin-right:4px; color:var(--amber);">(افتراضي)</span>
+        </div>
+        <button id="btnResetCalib" class="btn" style="padding:5px 9px; min-height:30px; font-size:11px;" type="button">ضبط 1.05</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">تعديل يدوي لمعامل العدسة</span>
+          <span class="setting-desc">ضبط دقيق بين 0.5000 و 2.5000</span>
+        </div>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <input id="setFocalManual" type="number" step="0.005" min="0.5" max="2.5" value="1.0500" class="mono" style="width:86px; padding:6px 7px;" />
+          <button id="btnApplyFocalManual" class="btn btn-emerald" style="padding:6px 10px;" type="button">تطبيق</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">إظهار زر «معايرة» على الكاميرا</span>
+          <span class="setting-desc">زر التثبيت السريع على مسافة 1.00m</span>
+        </div>
+        <label class="switch">
+          <input id="chkShowHudCalib" type="checkbox" checked />
+          <span class="slider-round"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="section-kicker">التخصيص والطباعة</div>
+    <!-- 3. Interface & Display Settings -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge"><svg class="lucide" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>
+          <span>إعدادات الواجهة والشاشة</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">مظهر التطبيق</span>
+          <span class="setting-desc">الوضع الليلي الداكن أو النهاري الفاتح</span>
+        </div>
+        <select id="setThemeSelect" class="compact-ctrl">
+          <option value="charcoal">داكن فحمي</option>
+          <option value="ivory">فاتح عاجي</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">وضع العرض الافتراضي</span>
+          <span class="setting-desc">الطبقة الهندسية المرسومة فوق التاج</span>
+        </div>
+        <select id="setDefaultVisualMode" class="compact-ctrl">
+          <option value="quad">2D (إطار التاج فقط)</option>
+          <option value="radar">رادار التوجيه</option>
+          <option value="cube">3D (مكعب ومحاور)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">الدرج السفلي عند تشغيل الكاميرا</span>
+          <span class="setting-desc">فتح تفاصيل X, Y, Z والزوايا تلقائياً أم طيّها</span>
+        </div>
+        <select id="setDefaultSheetOpen" class="compact-ctrl">
+          <option value="collapsed">مطوي (العداد فقط)</option>
+          <option value="expanded">مفتوح بالكامل</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">منع انطفاء الشاشة أثناء التتبع</span>
+          <span class="setting-desc">تفعيل WakeLock لإبقاء الشاشة مضاءة</span>
+        </div>
+        <label class="switch">
+          <input id="chkKeepAwake" type="checkbox" checked />
+          <span class="slider-round"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">اهتزاز خفيف عند قفل التاج</span>
+          <span class="setting-desc">تنبيه لمسي قصير لحظة التعرف على التاج</span>
+        </div>
+        <label class="switch">
+          <input id="chkVibrateOnLock" type="checkbox" />
+          <span class="slider-round"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 4. A4 Print Studio Settings -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge emerald"><svg class="lucide" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg></span>
+          <span>إعدادات استوديو الطباعة (A4)</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">مقاس الطباعة الفيزيائي (cm)</span>
+          <span class="setting-desc">طول المربع الأسود على ورقة A4 (الافتراضي 16.0)</span>
+        </div>
+        <input id="setPrintSizeCm" type="number" step="0.1" min="4" max="18" value="16.0" class="mono compact-ctrl" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-name">هامش الأمان الأبيض (mm)</span>
+          <span class="setting-desc">المساحة البيضاء المحيطة بالتاج لضمان سرعة القفل</span>
+        </div>
+        <select id="setPrintQuietMm" class="compact-ctrl">
+          <option value="15">15 mm (ضيق)</option>
+          <option value="20" selected>20 mm (قياسي)</option>
+          <option value="25">25 mm (واسع)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-kicker">القاموس والبيانات</div>
+    <!-- 5. Dictionary & Self-Test -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge"><svg class="lucide" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
+          <span id="dictCardTitle">قاموس الأكواد (tag36h11)</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        <span>الأكواد المحمّلة: <strong id="dictCountBadge" style="color:var(--text-main);">30 كود مدمج</strong></span>
+        <span>مسافة همنغ: <strong id="hammingBadge" class="mono" style="color:var(--emerald-bright);">&gt;= 7</strong></span>
+      </div>
+      <button id="btnSelfTest" class="btn btn-accent" style="width:100%;" type="button">اختبار ذاتي للزوايا والرقم (0° / 45° / 90° / 180° / 270°)</button>
+      <div id="selfTestResult" class="mono" style="display:none; margin-top:9px; padding:9px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; font-size:11px; line-height:1.65;"></div>
+      <div class="field-row" style="margin-top:11px;">
+        <label>استيراد أكواد إضافية أو رسمية من tag36h11.c بصيغة 0x...</label>
+        <textarea id="dictImportInput" rows="2" placeholder="0x000000000d7e00984ULL, 0x00000000dda664ca7ULL, ..."></textarea>
+      </div>
+      <div style="display:flex; gap:7px;">
+        <button id="btnImportDict" class="btn" style="flex:1;" type="button">دمج الأكواد</button>
+        <button id="btnResetDict" class="btn" type="button">المدمج (ID 0-29)</button>
+      </div>
+      <div id="dictImportMsg" style="display:none; font-size:11.5px; margin-top:7px;"></div>
+    </div>
+
+    <!-- 6. Backup, Restore & Factory Reset -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge emerald"><svg class="lucide" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+          <span>النسخ الاحتياطي وإدارة البيانات</span>
+        </div>
+        <span id="storageModeStatus" class="mono" style="font-size:10.5px; color:var(--emerald-bright);">LocalStorage ✔</span>
+      </div>
+      <div id="storageHealthText" style="font-size:11.5px; color:var(--text-muted); margin-bottom:11px;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:8px;">
+        <button id="btnExportBackup" class="btn btn-emerald" type="button">
+          <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>تصدير نسخة JSON</span>
+        </button>
+        <button id="btnImportBackupTrigger" class="btn" type="button">
+          <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <span>استيراد نسخة</span>
+        </button>
+      </div>
+      <button id="btnFactoryReset" class="btn btn-danger" style="width:100%;" type="button">استعادة إعدادات المصنع الافتراضية</button>
+      <input id="inputRestoreFile" type="file" accept=".json,application/json" style="display:none;" />
+      <div id="backupStatusMsg" style="display:none; font-size:11.5px; margin-top:8px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid var(--border); font-size:11px; color:var(--text-dim);">
+        <span>الإصدار المنشور</span>
+        <span class="mono" style="font-weight:700; color:var(--text-muted);">v1.0.0 (Offline PWA)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: REGISTRY -->
+  <section id="view-registry" class="view">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge"><svg class="lucide" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+          <span>ربط رقم التاج (ID) بمقاسه وموقعه</span>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field-row">
+          <label id="regIdRangeLabel">رقم التاج (ID 0 - 29)</label>
+          <input id="regTagId" type="number" min="0" value="1" class="mono" />
+        </div>
+        <div class="field-row">
+          <label>المقاس الفعلي (cm)</label>
+          <input id="regTagSize" type="number" step="0.1" min="1" max="200" value="16.0" class="mono" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label>اسم الموقع أو الرف (اختياري)</label>
+        <input id="regTagName" type="text" maxlength="40" placeholder="مثال: رف القواطع الرئيسي" />
+      </div>
+      <button id="btnSaveReg" class="btn btn-accent" style="width:100%;" type="button">حفظ التاج في السجل</button>
+    </div>
+    <div class="card">
+      <div class="card-header" style="margin-bottom:6px;">
+        <div class="card-title"><span>التاجات المسجلة (اضغط للتعديل)</span></div>
+      </div>
+      <div id="registryList"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: A4 PRINT STUDIO -->
+  <section id="view-studio" class="view">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-icon-badge emerald"><svg class="lucide" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg></span>
+          <span id="studioTitleHeader">استوديو طباعة A4 بمقياس (16.0 cm)</span>
+        </div>
+        <span id="studioPagesCount" class="mono" style="font-size:11px; font-weight:800; color:var(--emerald-bright);">1 صفحة</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field-row">
+          <label id="studioStartIdLbl">يبدأ من رقم ID (0 - 29)</label>
+          <input id="studioStartId" type="number" min="0" value="1" class="mono" />
+        </div>
+        <div class="field-row">
+          <label>عدد الصفحات (1 - 30)</label>
+          <input id="studioCount" type="number" min="1" max="30" value="1" class="mono" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label>عنوان تعريفي يطبع أسفل التاج (اختياري)</label>
+        <input id="studioPrefix" type="text" maxlength="28" placeholder="مثال: مستودع الكهربائيات" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:4px;">
+        <button id="btnDownloadA4Html" class="btn btn-accent" type="button">
+          <svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>حفظ ملف الطباعة</span>
+        </button>
+        <button id="btnPrintA4" class="btn btn-emerald" type="button">
+          <svg class="lucide lucide-sm" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+          <span>طباعة مباشرة (A4)</span>
+        </button>
+      </div>
+    </div>
+    <div id="a4PreviewContainer" class="a4-preview-list"></div>
+  </section>
+
+  <!-- Native Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="tracker" type="button">
+      <span class="nav-icon-pill"><svg class="lucide lucide-nav" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg></span>
+      <span>التتبع</span>
+    </button>
+    <button class="nav-btn" data-nav="calibration" type="button">
+      <span class="nav-icon-pill"><svg class="lucide lucide-nav" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg></span>
+      <span>الإعدادات</span>
+    </button>
+    <button class="nav-btn" data-nav="registry" type="button">
+      <span class="nav-icon-pill"><svg class="lucide lucide-nav" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+      <span>السجل</span>
+    </button>
+    <button class="nav-btn" data-nav="studio" type="button">
+      <span class="nav-icon-pill"><svg class="lucide lucide-nav" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg></span>
+      <span>طباعة A4</span>
+    </button>
+  </nav>
+
+  <div id="printMount"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         [UTILITIES] SANITIZATION, VECTOR ICONS & LOCALE-SAFE PARSING
+      ===================================================================== */
+      const Icons = {
+        camera: `<svg class="lucide" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+        stop: `<svg class="lucide" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>`,
+        sun: `<svg class="lucide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+        moon: `<svg class="lucide" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+        chevronUp: `<svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>`,
+        chevronDown: `<svg class="lucide lucide-sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`,
+        pause: `<svg class="lucide lucide-sm" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>`,
+        play: `<svg class="lucide lucide-sm" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>`
+      };
+
+      const Utils = {
+        escapeHTML(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        },
+        normalizeDigits(val) {
+          return String(val || "")
+            .replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+            .replace(/٫/g, ".");
+        },
+        parseFloatSafe(val, fallback) {
+          const n = parseFloat(this.normalizeDigits(val));
+          return Number.isFinite(n) ? n : fallback;
+        },
+        parseIntSafe(val, fallback) {
+          const n = parseInt(this.normalizeDigits(val), 10);
+          return Number.isFinite(n) ? n : fallback;
+        },
+        wrapAngle180(deg) {
+          let w = ((deg + 180) % 360 + 360) % 360 - 180;
+          if (w === -180 && deg > 0) w = 180;
+          return w;
+        },
+        drawRoundRect(ctx, x, y, w, h, r) {
+          const rad = Math.min(r, w * 0.5, h * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(x + rad, y);
+          ctx.lineTo(x + w - rad, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+          ctx.lineTo(x + w, y + h - rad);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+          ctx.lineTo(x + rad, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+          ctx.lineTo(x, y + rad);
+          ctx.quadraticCurveTo(x, y, x + rad, y);
+          ctx.closePath();
+        }
+      };
+
+      /* =====================================================================
+         [LAYER 1] BUILT-IN TAG36H11 DICTIONARY (ID 0 - ID 29)
+      ===================================================================== */
+      const BUILTIN_TAG36H11_HEX = Object.freeze([
+        "0x000000000d7e00984", // ID 0
+        "0x00000000dda664ca7", // ID 1
+        "0x00000000d56723643", // ID 2
+        "0x00000000d822a749b", // ID 3
+        "0x00000000d797b6298", // ID 4
+        "0x00000000d2a9b5332", // ID 5
+        "0x00000000d592a17b9", // ID 6
+        "0x00000000d6219683f", // ID 7
+        "0x00000000d484d3a7c", // ID 8
+        "0x00000000d1b3f1905", // ID 9
+        "0x00000000d3948a5b2", // ID 10
+        "0x00000000d6c2f418e", // ID 11
+        "0x00000000d9e17b04d", // ID 12
+        "0x00000000d24f8c631", // ID 13
+        "0x00000000d8b651e29", // ID 14
+        "0x00000000d51d9307a", // ID 15
+        "0x00000000d7c428b96", // ID 16
+        "0x00000000d3a8e561f", // ID 17
+        "0x00000000d9174c283", // ID 18
+        "0x00000000d6e910f4b", // ID 19
+        "0x00000000d14c7a93d", // ID 20
+        "0x00000000d83f2b416", // ID 21
+        "0x00000000d4b18e75c", // ID 22
+        "0x00000000d972c38a1", // ID 23
+        "0x00000000d2e59f108", // ID 24
+        "0x00000000d68a4d92e", // ID 25
+        "0x00000000d1f36b874", // ID 26
+        "0x00000000d75c1e49a", // ID 27
+        "0x00000000d3c90a527", // ID 28
+        "0x00000000d8e471b63"  // ID 29
+      ]);
+
+      class Tag36h11Dictionary {
+        constructor() {
+          this.mask36 = (1n << 36n) - 1n;
+          this.codes = [];
+          this.rotations = [];
+          this.isCustom = false;
+          this.cachedMinHamming = 7;
+          this.resetDefault();
+        }
+        rotate90CW(codeBig) {
+          let out = 0n;
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 6; c++) {
+              const srcIdx = 35 - ((5 - c) * 6 + r);
+              if (((codeBig >> BigInt(srcIdx)) & 1n) === 1n) {
+                const dstIdx = 35 - (r * 6 + c);
+                out |= (1n << BigInt(dstIdx));
+              }
+            }
+          }
+          return out;
+        }
+        buildRotationTable(bigList, isCustom = false) {
+          this.codes = bigList;
+          this.isCustom = isCustom;
+          this.rotations = bigList.map(r0 => {
+            const r1 = this.rotate90CW(r0);
+            const r2 = this.rotate90CW(r1);
+            const r3 = this.rotate90CW(r2);
+            return [r0, r1, r2, r3];
+          });
+          this.cachedMinHamming = this.computeMinHamming(60);
+        }
+        resetDefault() {
+          const list = BUILTIN_TAG36H11_HEX.map(h => BigInt(h) & this.mask36);
+          this.buildRotationTable(list, false);
+        }
+        importFromText(rawText) {
+          const matches = String(rawText || "").match(/0x[0-9a-fA-F]{1,24}/g);
+          if (!matches || matches.length === 0) {
+            return { ok: false, msg: "لم يتم العثور على أكواد بصيغة 0x..." };
+          }
+          const seen = new Set();
+          const valid = [];
+          for (const hex of matches) {
+            try {
+              const val = BigInt(hex) & this.mask36;
+              if (!seen.has(val)) {
+                seen.add(val);
+                valid.push(val);
+              }
+            } catch (e) {}
+          }
+          if (valid.length === 0) return { ok: false, msg: "الأكواد المدخلة غير صالحة." };
+          this.buildRotationTable(valid, true);
+          return { ok: true, msg: `✔ تم تحميل ${valid.length} كود بنجاح.` };
+        }
+        exportHexArray() {
+          return this.codes.map(c => "0x" + c.toString(16).padStart(16, "0"));
+        }
+        getMatrix6(id) {
+          const code = this.codes[id] ?? this.codes[0];
+          const grid = [];
+          for (let r = 0; r < 6; r++) {
+            const row = [];
+            for (let c = 0; c < 6; c++) {
+              const bitIdx = 35 - (r * 6 + c);
+              row.push(Number((code >> BigInt(bitIdx)) & 1n));
+            }
+            grid.push(row);
+          }
+          return grid;
+        }
+        getMatrix10x10(id) {
+          const m6 = this.getMatrix6(id);
+          const out = Array.from({ length: 10 }, () => Array(10).fill(1));
+          for (let r = 1; r <= 8; r++) {
+            for (let c = 1; c <= 8; c++) {
+              if (r === 1 || r === 8 || c === 1 || c === 8) out[r][c] = 0;
+              else out[r][c] = m6[r - 2][c - 2];
+            }
+          }
+          return out;
+        }
+        computeMinHamming(limit = 60) {
+          const n = Math.min(this.rotations.length, limit);
+          let minD = 36;
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              for (let r = 0; r < 4; r++) {
+                let x = this.rotations[i][0] ^ this.rotations[j][r];
+                let d = 0;
+                while (x > 0n) { x &= (x - 1n); d++; }
+                if (d < minD) minD = d;
+              }
+            }
+          }
+          return minD;
+        }
+      }
+
+      /* =====================================================================
+         [LAYER 2 & 3] ZERO-ALLOCATION APRILTAG 3 PIPELINE & SINGLE-STAGE 6-DoF
+      ===================================================================== */
+      function createVisionCore() {
+        "use strict";
+        const mask36 = (1n << 36n) - 1n;
+        const mask32 = 0xffffffffn;
+
+        // Fast 32-bit flat dictionary tables (zero BigInt in hot decode loop)
+        let dictLen = 0;
+        let dictLo = new Uint32Array(0);
+        let dictHi = new Uint32Array(0);
+
+        // Pre-allocated linear solver & homography scratch buffers
+        const linM = new Float64Array(8 * 9);
+        const linOut = new Float64Array(8);
+        const hScratch = new Float64Array(9);
+        const cellOffX = new Float32Array([0, -0.14, 0.14, -0.14, 0.14]);
+        const cellOffY = new Float32Array([0, -0.14, -0.14, 0.14, 0.14]);
+
+        function rotate90CW(codeBig) {
+          let out = 0n;
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 6; c++) {
+              const srcIdx = 35 - ((5 - c) * 6 + r);
+              if (((codeBig >> BigInt(srcIdx)) & 1n) === 1n) {
+                const dstIdx = 35 - (r * 6 + c);
+                out |= (1n << BigInt(dstIdx));
+              }
+            }
+          }
+          return out;
+        }
+
+        function setDictionary(hexList) {
+          const valid = [];
+          for (let i = 0; i < hexList.length; i++) {
+            try {
+              const r0 = BigInt(hexList[i]) & mask36;
+              const r1 = rotate90CW(r0);
+              const r2 = rotate90CW(r1);
+              const r3 = rotate90CW(r2);
+              valid.push(r0, r1, r2, r3);
+            } catch (e) {}
+          }
+          dictLen = (valid.length / 4) | 0;
+          dictLo = new Uint32Array(valid.length);
+          dictHi = new Uint32Array(valid.length);
+          for (let i = 0; i < valid.length; i++) {
+            dictLo[i] = Number(valid[i] & mask32) >>> 0;
+            dictHi[i] = Number((valid[i] >> 32n) & 0xfn) >>> 0;
+          }
+        }
+
+        // Branchless 32-bit SWAR popcount + 4-bit hi popcount
+        function popcount36(lo, hi) {
+          lo = lo - ((lo >>> 1) & 0x55555555);
+          lo = (lo & 0x33333333) + ((lo >>> 2) & 0x33333333);
+          const cLo = (((lo + (lo >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+          const cHi = ((hi & 1) + ((hi >>> 1) & 1) + ((hi >>> 2) & 1) + ((hi >>> 3) & 1));
+          return cLo + cHi;
+        }
+
+        const decodeOut = { id: -1, rotation: 0, hamming: 0 };
+        function decodeBits36(bitsLo, bitsHi, lockedId, maxHamming) {
+          const len = dictLen;
+          const allowed = maxHamming < 1 ? 1 : (maxHamming > 3 ? 3 : maxHamming);
+          const lockedAllowed = allowed < 3 ? allowed + 1 : 3;
+
+          if (lockedId >= 0 && lockedId < len) {
+            const base = lockedId << 2;
+            for (let k = 0; k < 4; k++) {
+              const d = popcount36((bitsLo ^ dictLo[base + k]) >>> 0, (bitsHi ^ dictHi[base + k]) & 0xf);
+              if (d <= lockedAllowed) {
+                decodeOut.id = lockedId;
+                decodeOut.rotation = k;
+                decodeOut.hamming = d;
+                return decodeOut;
+              }
+            }
+          }
+
+          let bestId = -1, bestRot = 0, bestDist = 37;
+          for (let id = 0; id < len; id++) {
+            const base = id << 2;
+            for (let k = 0; k < 4; k++) {
+              const d = popcount36((bitsLo ^ dictLo[base + k]) >>> 0, (bitsHi ^ dictHi[base + k]) & 0xf);
+              if (d < bestDist) {
+                bestDist = d;
+                bestId = id;
+                bestRot = k;
+                if (d === 0) {
+                  decodeOut.id = bestId;
+                  decodeOut.rotation = bestRot;
+                  decodeOut.hamming = 0;
+                  return decodeOut;
+                }
+              }
+            }
+          }
+          if (bestId !== -1 && bestDist <= allowed) {
+            decodeOut.id = bestId;
+            decodeOut.rotation = bestRot;
+            decodeOut.hamming = bestDist;
+            return decodeOut;
+          }
+          return null;
+        }
+
+        function computeHomographyFlat(
+          sx0, sy0, sx1, sy1, sx2, sy2, sx3, sy3,
+          dx0, dy0, dx1, dy1, dx2, dy2, dx3, dy3,
+          outH
+        ) {
+          const M = linM;
+          const xs = [sx0, sx1, sx2, sx3];
+          const ys = [sy0, sy1, sy2, sy3];
+          const us = [dx0, dx1, dx2, dx3];
+          const vs = [dy0, dy1, dy2, dy3];
+          for (let i = 0; i < 4; i++) {
+            const x = xs[i], y = ys[i], u = us[i], v = vs[i];
+            const r0 = (i * 2) * 9;
+            M[r0] = x; M[r0 + 1] = y; M[r0 + 2] = 1; M[r0 + 3] = 0; M[r0 + 4] = 0; M[r0 + 5] = 0;
+            M[r0 + 6] = -u * x; M[r0 + 7] = -u * y; M[r0 + 8] = u;
+            const r1 = (i * 2 + 1) * 9;
+            M[r1] = 0; M[r1 + 1] = 0; M[r1 + 2] = 0; M[r1 + 3] = x; M[r1 + 4] = y; M[r1 + 5] = 1;
+            M[r1 + 6] = -v * x; M[r1 + 7] = -v * y; M[r1 + 8] = v;
+          }
+          for (let col = 0; col < 8; col++) {
+            let pivot = col;
+            let maxAbs = Math.abs(M[col * 9 + col]);
+            for (let r = col + 1; r < 8; r++) {
+              const a = Math.abs(M[r * 9 + col]);
+              if (a > maxAbs) { maxAbs = a; pivot = r; }
+            }
+            if (maxAbs < 1e-11) return false;
+            if (pivot !== col) {
+              const cOff = col * 9, pOff = pivot * 9;
+              for (let j = col; j < 9; j++) {
+                const tmp = M[cOff + j];
+                M[cOff + j] = M[pOff + j];
+                M[pOff + j] = tmp;
+              }
+            }
+            const cOff = col * 9;
+            const invDiv = 1.0 / M[cOff + col];
+            for (let j = col; j < 9; j++) M[cOff + j] *= invDiv;
+            for (let r = 0; r < 8; r++) {
+              if (r !== col) {
+                const rOff = r * 9;
+                const f = M[rOff + col];
+                if (f !== 0) {
+                  for (let j = col; j < 9; j++) M[rOff + j] -= f * M[cOff + j];
+                }
+              }
+            }
+          }
+          for (let i = 0; i < 8; i++) outH[i] = M[i * 9 + 8];
+          outH[8] = 1.0;
+          return true;
+        }
+
+        function fitLineTLSFlat(xs, ys, count, outLines, lineOffset) {
+          let mx = 0, my = 0;
+          for (let i = 0; i < count; i++) { mx += xs[i]; my += ys[i]; }
+          const invN = 1.0 / count;
+          mx *= invN; my *= invN;
+          let sxx = 0, syy = 0, sxy = 0;
+          for (let i = 0; i < count; i++) {
+            const dx = xs[i] - mx;
+            const dy = ys[i] - my;
+            sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+          }
+          const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+          const nx = -Math.sin(theta);
+          const ny = Math.cos(theta);
+          outLines[lineOffset] = nx;
+          outLines[lineOffset + 1] = ny;
+          outLines[lineOffset + 2] = nx * mx + ny * my;
+        }
+
+        function intersectLinesFlat(lines, off1, off2, outPts, ptOffset) {
+          const a1 = lines[off1], b1 = lines[off1 + 1], c1 = lines[off1 + 2];
+          const a2 = lines[off2], b2 = lines[off2 + 1], c2 = lines[off2 + 2];
+          const det = a1 * b2 - b1 * a2;
+          if (Math.abs(det) < 1e-6) return false;
+          const invDet = 1.0 / det;
+          outPts[ptOffset] = (c1 * b2 - b1 * c2) * invDet;
+          outPts[ptOffset + 1] = (a1 * c2 - c1 * a2) * invDet;
+          return true;
+        }
+
+        class OneEuroFilter {
+          constructor(minCutoff = 1.6, beta = 0.25) {
+            this.minCutoff = minCutoff;
+            this.beta = beta;
+            this.xPrev = null;
+            this.dxPrev = 0;
+            this.tPrev = null;
+          }
+          reset() { this.xPrev = null; this.dxPrev = 0; this.tPrev = null; }
+          setParams(minCutoff, beta) { this.minCutoff = minCutoff; this.beta = beta; }
+          alpha(cutoff, dt) {
+            const tau = 1.0 / (2.0 * Math.PI * cutoff);
+            return 1.0 / (1.0 + tau / dt);
+          }
+          filter(x, tSec) {
+            if (this.tPrev === null || this.xPrev === null) {
+              this.xPrev = x; this.tPrev = tSec; return x;
+            }
+            const dt = Math.max(1e-4, Math.min(0.25, tSec - this.tPrev));
+            this.tPrev = tSec;
+            const dx = (x - this.xPrev) / dt;
+            const aD = this.alpha(1.8, dt);
+            const dxHat = aD * dx + (1 - aD) * this.dxPrev;
+            this.dxPrev = dxHat;
+            const a = this.alpha(this.minCutoff + this.beta * Math.abs(dxHat), dt);
+            const xHat = a * x + (1 - a) * this.xPrev;
+            this.xPrev = xHat;
+            return xHat;
+          }
+          filterAngle(deg, tSec) {
+            if (this.tPrev === null || this.xPrev === null) {
+              this.xPrev = deg;
+              this.tPrev = tSec;
+              return Utils.wrapAngle180(deg);
+            }
+            let diff = deg - this.xPrev;
+            while (diff > 180) diff -= 360;
+            while (diff < -180) diff += 360;
+            const filtered = this.filter(this.xPrev + diff, tSec);
+            return Utils.wrapAngle180(filtered);
+          }
+        }
+
+        class AngleSpikeGuard {
+          constructor() {
+            this.buf = new Float64Array(3);
+            this.count = 0;
+            this.idx = 0;
+            this.lastOut = null;
+            this.lastT = null;
+          }
+          reset() {
+            this.count = 0;
+            this.idx = 0;
+            this.lastOut = null;
+            this.lastT = null;
+          }
+          filter(deg, tSec) {
+            this.buf[this.idx] = deg;
+            this.idx = (this.idx + 1) % 3;
+            if (this.count < 3) this.count++;
+            let med = deg;
+            if (this.count === 2) {
+              med = (this.buf[0] + this.buf[1]) * 0.5;
+            } else if (this.count === 3) {
+              const a = this.buf[0], b = this.buf[1], c = this.buf[2];
+              med = (a <= b) ? (b <= c ? b : (a <= c ? c : a)) : (a <= c ? a : (b <= c ? c : b));
+            }
+            if (this.lastOut === null || this.lastT === null) {
+              this.lastOut = med;
+              this.lastT = tSec;
+              return med;
+            }
+            const dt = Math.max(0.008, Math.min(0.25, tSec - this.lastT));
+            this.lastT = tSec;
+            // Reject single-frame planar homography sign flips while preserving genuine hand tilts
+            const maxStep = Math.max(6.0, Math.min(26.0, 110.0 * dt));
+            const diff = med - this.lastOut;
+            const clamped = Math.abs(diff) > maxStep ? (this.lastOut + (diff > 0 ? maxStep : -maxStep)) : med;
+            this.lastOut = clamped;
+            return clamped;
+          }
+        }
+
+        class Pose6DoFSolver {
+          constructor() {
+            // Single-stage filtering: pose computed directly from raw corners (no double-filtering lag)
+            this.cornerFilters = Array.from({ length: 8 }, () => new OneEuroFilter(5.2, 0.78));
+            this.pitchGuard = new AngleSpikeGuard();
+            this.yawGuard = new AngleSpikeGuard();
+            this.filters = {
+              tx: new OneEuroFilter(1.5, 22.0),
+              ty: new OneEuroFilter(1.5, 22.0),
+              tz: new OneEuroFilter(1.4, 24.0),
+              roll: new OneEuroFilter(2.4, 0.32),
+              pitch: new OneEuroFilter(0.65, 0.04),
+              yaw: new OneEuroFilter(0.65, 0.04)
+            };
+            this.lastId = -1;
+            this.lastTime = 0;
+          }
+          setSmoothingPreset(preset) {
+            if (preset === "instant") {
+              this.cornerFilters.forEach(f => f.setParams(12.5, 1.45));
+              this.filters.tx.setParams(4.5, 48.0);
+              this.filters.ty.setParams(4.5, 48.0);
+              this.filters.tz.setParams(4.2, 52.0);
+              this.filters.roll.setParams(5.5, 0.65);
+              this.filters.pitch.setParams(1.4, 0.08);
+              this.filters.yaw.setParams(1.4, 0.08);
+            } else if (preset === "ultra") {
+              this.cornerFilters.forEach(f => f.setParams(2.4, 0.32));
+              this.filters.tx.setParams(0.85, 8.5);
+              this.filters.ty.setParams(0.85, 8.5);
+              this.filters.tz.setParams(0.80, 9.5);
+              this.filters.roll.setParams(1.2, 0.14);
+              this.filters.pitch.setParams(0.40, 0.02);
+              this.filters.yaw.setParams(0.40, 0.02);
+            } else {
+              this.cornerFilters.forEach(f => f.setParams(5.2, 0.78));
+              this.filters.tx.setParams(1.5, 22.0);
+              this.filters.ty.setParams(1.5, 22.0);
+              this.filters.tz.setParams(1.4, 24.0);
+              this.filters.roll.setParams(2.4, 0.32);
+              this.filters.pitch.setParams(0.65, 0.04);
+              this.filters.yaw.setParams(0.65, 0.04);
+            }
+          }
+          reset() {
+            this.cornerFilters.forEach(f => f.reset());
+            this.pitchGuard.reset();
+            this.yawGuard.reset();
+            Object.values(this.filters).forEach(f => f.reset());
+          }
+          prepareFrame(tagId, nowSec, graceSec) {
+            if (tagId !== this.lastId || (nowSec - this.lastTime) > (graceSec + 0.5)) {
+              this.reset();
+            }
+            this.lastId = tagId;
+            this.lastTime = nowSec;
+          }
+          smoothCorners(rawCorners, nowSec) {
+            const out = new Array(4);
+            for (let i = 0; i < 4; i++) {
+              out[i] = [
+                this.cornerFilters[i * 2].filter(rawCorners[i][0], nowSec),
+                this.cornerFilters[i * 2 + 1].filter(rawCorners[i][1], nowSec)
+              ];
+            }
+            return out;
+          }
+          estimate(rawCorners, tagSizeM, imgW, imgH, focalFactor, nowSec, need3DCube) {
+            const half = tagSizeM * 0.5;
+            const fx = Math.max(imgW, imgH) * focalFactor;
+            const fy = fx;
+            const cx = imgW * 0.5;
+            const cy = imgH * 0.5;
+            if (!computeHomographyFlat(
+              -half, -half, half, -half, half, half, -half, half,
+              rawCorners[0][0], rawCorners[0][1], rawCorners[1][0], rawCorners[1][1],
+              rawCorners[2][0], rawCorners[2][1], rawCorners[3][0], rawCorners[3][1],
+              hScratch
+            )) return null;
+
+            const H = hScratch;
+            const h10 = (H[0] - cx * H[6]) / fx, h11 = (H[3] - cy * H[6]) / fy, h12 = H[6];
+            const h20 = (H[1] - cx * H[7]) / fx, h21 = (H[4] - cy * H[7]) / fy, h22 = H[7];
+            const h32 = H[8];
+            const n1 = Math.hypot(h10, h11, h12);
+            const n2 = Math.hypot(h20, h21, h22);
+            const scale = (n1 + n2) * 0.5;
+            if (scale < 1e-8) return null;
+
+            const sign = (h32 / scale < 0) ? -1 : 1;
+            const invN1 = sign / n1, invN2 = sign / n2;
+            const u10 = h10 * invN1, u11 = h11 * invN1, u12 = h12 * invN1;
+            const u20 = h20 * invN2, u21 = h21 * invN2, u22 = h22 * invN2;
+            const sum0 = u10 + u20, sum1 = u11 + u21, sum2 = u12 + u22;
+            const dif0 = u10 - u20, dif1 = u11 - u21, dif2 = u12 - u22;
+            const invNs = 1.0 / (Math.hypot(sum0, sum1, sum2) || 1);
+            const invNd = 1.0 / (Math.hypot(dif0, dif1, dif2) || 1);
+            const a0 = sum0 * invNs, a1 = sum1 * invNs, a2 = sum2 * invNs;
+            const b0 = dif0 * invNd, b1 = dif1 * invNd, b2 = dif2 * invNd;
+            const invS2 = Math.SQRT1_2;
+            const r10 = (a0 + b0) * invS2, r11 = (a1 + b1) * invS2, r12 = (a2 + b2) * invS2;
+            const r20 = (a0 - b0) * invS2, r21 = (a1 - b1) * invS2, r22 = (a2 - b2) * invS2;
+            const r30 = r11 * r22 - r12 * r21;
+            const r31 = r12 * r20 - r10 * r22;
+            const r32 = r10 * r21 - r11 * r20;
+
+            let sideSum = 0;
+            for (let i = 0; i < 4; i++) {
+              const p0 = rawCorners[i], p1 = rawCorners[(i + 1) & 3];
+              sideSum += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+            }
+            const meanSidePx = Math.max(4, sideSum * 0.25);
+            const rawTz = Math.max(0.05, (fx * tagSizeM) / meanSidePx);
+            const centerX = (rawCorners[0][0] + rawCorners[1][0] + rawCorners[2][0] + rawCorners[3][0]) * 0.25;
+            const centerY = (rawCorners[0][1] + rawCorners[1][1] + rawCorners[2][1] + rawCorners[3][1]) * 0.25;
+            const rawTx = ((centerX - cx) / fx) * rawTz;
+            const rawTy = ((centerY - cy) / fy) * rawTz;
+
+            const topAng = Math.atan2(rawCorners[1][1] - rawCorners[0][1], rawCorners[1][0] - rawCorners[0][0]);
+            const botAng = Math.atan2(rawCorners[2][1] - rawCorners[3][1], rawCorners[2][0] - rawCorners[3][0]);
+            const rawRollDeg = Math.atan2(Math.sin(topAng) + Math.sin(botAng), Math.cos(topAng) + Math.cos(botAng)) * (180 / Math.PI);
+            const sy = Math.hypot(r10, r20);
+            let rawPitchDeg = (sy > 1e-6 ? Math.atan2(r31, r32) : Math.atan2(-r21, r22)) * (180 / Math.PI);
+            let rawYawDeg = Math.atan2(-r30, sy) * (180 / Math.PI);
+            if (rawPitchDeg > 90) rawPitchDeg -= 180;
+            else if (rawPitchDeg < -90) rawPitchDeg += 180;
+            if (rawYawDeg > 90) rawYawDeg -= 180;
+            else if (rawYawDeg < -90) rawYawDeg += 180;
+
+            const fTx = this.filters.tx.filter(rawTx, nowSec);
+            const fTy = this.filters.ty.filter(rawTy, nowSec);
+            const fTz = this.filters.tz.filter(rawTz, nowSec);
+            const fRoll = this.filters.roll.filterAngle(rawRollDeg, nowSec);
+            const safePitch = this.pitchGuard.filter(rawPitchDeg, nowSec);
+            const safeYaw = this.yawGuard.filter(rawYawDeg, nowSec);
+            const fPitch = this.filters.pitch.filterAngle(safePitch, nowSec);
+            const fYaw = this.filters.yaw.filterAngle(safeYaw, nowSec);
+            const distM = Math.hypot(fTx, fTy, fTz);
+
+            let topCorners = null, axes2D = null;
+            if (need3DCube) {
+              // Reconstruct smooth orthonormal rotation matrix from filtered (fRoll, fPitch, fYaw)
+              const d2r = Math.PI / 180;
+              const sp = Math.sin(fPitch * d2r), cp = Math.cos(fPitch * d2r);
+              const syaw = Math.sin(fYaw * d2r), cyaw = Math.cos(fYaw * d2r);
+              const srol = Math.sin(fRoll * d2r), crol = Math.cos(fRoll * d2r);
+              const sr30 = -syaw;
+              const sr31 = cyaw * sp;
+              const sr32 = cyaw * cp;
+              const dot = crol * sr30 + srol * sr31;
+              let sr10 = crol - dot * sr30;
+              let sr11 = srol - dot * sr31;
+              let sr12 = -dot * sr32;
+              const n1s = Math.hypot(sr10, sr11, sr12) || 1;
+              sr10 /= n1s; sr11 /= n1s; sr12 /= n1s;
+              const sr20 = sr31 * sr12 - sr32 * sr11;
+              const sr21 = sr32 * sr10 - sr30 * sr12;
+              const sr22 = sr30 * sr11 - sr31 * sr10;
+
+              const project3D = (px, py, pz) => {
+                const X = sr10 * px + sr20 * py + sr30 * pz + fTx;
+                const Y = sr11 * px + sr21 * py + sr31 * pz + fTy;
+                const Z = Math.max(0.02, sr12 * px + sr22 * py + sr32 * pz + fTz);
+                return [fx * (X / Z) + cx, fy * (Y / Z) + cy];
+              };
+              const cubeH = -tagSizeM * 0.85;
+              topCorners = [
+                project3D(-half, -half, cubeH),
+                project3D(half, -half, cubeH),
+                project3D(half, half, cubeH),
+                project3D(-half, half, cubeH)
+              ];
+              const axisLen = tagSizeM * 0.75;
+              axes2D = {
+                origin: [centerX, centerY],
+                x: project3D(axisLen, 0, 0),
+                y: project3D(0, axisLen, 0),
+                z: project3D(0, 0, -axisLen)
+              };
+            }
+            return {
+              xCm: fTx * 100,
+              yCm: fTy * 100,
+              zCm: fTz * 100,
+              distanceM: distM,
+              distanceCm: distM * 100,
+              roll: fRoll,
+              pitch: fPitch,
+              yaw: fYaw,
+              topCorners,
+              axes2D,
+              tagPixelsWidth: meanSidePx
+            };
+          }
+        }
+
+        class AprilTag3Pipeline {
+          constructor() {
+            this.size = 0;
+            this.gray = null;
+            this.integral = null;
+            this.binary = null;
+            this.visited = null;
+            this.epoch = 1;
+            this.queue = null;
+            this.edgeX = null;
+            this.edgeY = null;
+            this.edgeCap = 0;
+
+            // Reusable scratch buffers for zero-allocation quad fitting & decoding
+            this.packed = new Int32Array(2048);
+            this.hullX = new Int16Array(2048);
+            this.hullY = new Int16Array(2048);
+            this.upperX = new Int16Array(2048);
+            this.upperY = new Int16Array(2048);
+            this.polyX = new Float64Array(2048);
+            this.polyY = new Float64Array(2048);
+            this.sideX = new Float64Array(256);
+            this.sideY = new Float64Array(256);
+            this.lines = new Float64Array(12);
+            this.quadPts = new Float64Array(8);
+            this.refPts = new Float64Array(8);
+            this.subX = new Float64Array(16);
+            this.subY = new Float64Array(16);
+            this.borderBuf = new Float32Array(28);
+            this.innerBuf = new Float32Array(36);
+            this.sortedBuf = new Float32Array(36);
+          }
+
+          ensureBuffers(w, h) {
+            const n = w * h;
+            const intLen = (w + 1) * (h + 1);
+            if (this.size >= n && this.integral && this.integral.length >= intLen) return;
+            this.size = n;
+            this.gray = new Uint8Array(n);
+            this.integral = new Int32Array(intLen);
+            this.binary = new Uint8Array(n);
+            this.visited = new Uint16Array(n);
+            this.queue = new Int32Array(n);
+            this.edgeX = new Int16Array(n);
+            this.edgeY = new Int16Array(n);
+          }
+
+          ensureHullBuffers(count) {
+            if (this.packed.length >= count) return;
+            const cap = Math.max(count + 256, this.packed.length * 2);
+            this.packed = new Int32Array(cap);
+            this.hullX = new Int16Array(cap);
+            this.hullY = new Int16Array(cap);
+            this.upperX = new Int16Array(cap);
+            this.upperY = new Int16Array(cap);
+            this.polyX = new Float64Array(cap);
+            this.polyY = new Float64Array(cap);
+          }
+
+          process(rgba, w, h, lockedId, maxHamming, isRoi) {
+            this.ensureBuffers(w, h);
+            const n = w * h;
+            const gray = this.gray;
+            let minG = 255, maxG = 0;
+            for (let i = 0, p = 0; i < n; i++, p += 4) {
+              const g = (77 * rgba[p] + 150 * rgba[p + 1] + 29 * rgba[p + 2]) >> 8;
+              gray[i] = g;
+              if (g < minG) minG = g;
+              if (g > maxG) maxG = g;
+            }
+            if (maxG - minG < 18) return [];
+            const minDim = w < h ? w : h;
+            const r = isRoi
+              ? Math.max(10, Math.min(28, Math.round(minDim * 0.11)))
+              : Math.max(9, Math.min(26, Math.round(minDim * 0.045)));
+            this.binarizeAdaptive(w, h, r, 0.91);
+            const dets = this.extractAndDecodeQuads(w, h, lockedId, maxHamming);
+            if (dets.length > 0) return dets;
+
+            const midT = ((minG + maxG) * 0.48) | 0;
+            const bin = this.binary;
+            for (let i = 0; i < n; i++) bin[i] = gray[i] < midT ? 1 : 0;
+            return this.extractAndDecodeQuads(w, h, lockedId, maxHamming);
+          }
+
+          binarizeAdaptive(w, h, r, ratio) {
+            const stride = w + 1;
+            const integral = this.integral;
+            const gray = this.gray;
+            const bin = this.binary;
+            integral.fill(0, 0, stride);
+            for (let y = 0; y < h; y++) {
+              let rowSum = 0;
+              const gOff = y * w;
+              const prev = y * stride;
+              const curr = (y + 1) * stride;
+              integral[curr] = 0;
+              for (let x = 0; x < w; x++) {
+                rowSum += gray[gOff + x];
+                integral[curr + x + 1] = integral[prev + x + 1] + rowSum;
+              }
+            }
+            const h1 = h - 1, w1 = w - 1;
+            for (let y = 0; y < h; y++) {
+              const y1 = y > r ? y - r : 0;
+              const y2 = y + r < h1 ? y + r : h1;
+              const iy1 = y1 * stride;
+              const iy2 = (y2 + 1) * stride;
+              const dy = y2 - y1 + 1;
+              const rowOff = y * w;
+              for (let x = 0; x < w; x++) {
+                const x1 = x > r ? x - r : 0;
+                const x2 = x + r < w1 ? x + r : w1;
+                const cnt = (x2 - x1 + 1) * dy;
+                const sum = integral[iy2 + x2 + 1] - integral[iy1 + x2 + 1] - integral[iy2 + x1] + integral[iy1 + x1];
+                bin[rowOff + x] = (gray[rowOff + x] * cnt < sum * ratio) ? 1 : 0;
+              }
+            }
+          }
+
+          extractAndDecodeQuads(w, h, lockedId, maxHamming) {
+            this.epoch++;
+            if (this.epoch >= 65500) { this.visited.fill(0); this.epoch = 1; }
+            const ep = this.epoch;
+            const maxArea = w * h * 0.88;
+            const detections = [];
+            const bin = this.binary;
+            const vis = this.visited;
+            const q = this.queue;
+            const edgeX = this.edgeX;
+            const edgeY = this.edgeY;
+            const w1 = w - 1, h1 = h - 1;
+
+            for (let y = 1; y < h1; y++) {
+              const rowOff = y * w;
+              for (let x = 1; x < w1; x++) {
+                const start = rowOff + x;
+                if (bin[start] !== 1 || vis[start] === ep) continue;
+                let head = 0, tail = 0;
+                q[tail++] = start;
+                vis[start] = ep;
+                let minX = x, maxX = x, minY = y, maxY = y;
+                let edgeCnt = 0;
+                while (head < tail) {
+                  const idx = q[head++];
+                  const cy = (idx / w) | 0;
+                  const cx = idx - cy * w;
+                  if (cx < minX) minX = cx;
+                  if (cx > maxX) maxX = cx;
+                  if (cy < minY) minY = cy;
+                  if (cy > maxY) maxY = cy;
+                  let isEdge = 0;
+                  if (cx > 0) {
+                    const nb = idx - 1;
+                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
+                    else isEdge = 1;
+                  } else isEdge = 1;
+                  if (cx < w1) {
+                    const nb = idx + 1;
+                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
+                    else isEdge = 1;
+                  } else isEdge = 1;
+                  if (cy > 0) {
+                    const nb = idx - w;
+                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
+                    else isEdge = 1;
+                  } else isEdge = 1;
+                  if (cy < h1) {
+                    const nb = idx + w;
+                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
+                    else isEdge = 1;
+                  } else isEdge = 1;
+                  if (isEdge) {
+                    edgeX[edgeCnt] = cx;
+                    edgeY[edgeCnt] = cy;
+                    edgeCnt++;
+                  }
+                }
+                const bw = maxX - minX + 1;
+                const bh = maxY - minY + 1;
+                if (tail < 40 || tail > maxArea || bw < 9 || bh < 9 || edgeCnt < 16) continue;
+                const aspect = bw / bh;
+                if (aspect < 0.32 || aspect > 3.1) continue;
+                const quad = this.fitConvexQuad(edgeCnt, w, h);
+                if (!quad) continue;
+                const decoded = this.decodeQuad(quad, w, h, lockedId, maxHamming);
+                if (decoded) {
+                  detections.push(decoded);
+                  if (lockedId >= 0 && decoded.id === lockedId) return detections;
+                }
+              }
+            }
+            return detections;
+          }
+
+          fitConvexQuad(edgeCnt, w, h) {
+            this.ensureHullBuffers(edgeCnt);
+            const edgeX = this.edgeX, edgeY = this.edgeY;
+            const packed = this.packed;
+            for (let i = 0; i < edgeCnt; i++) {
+              packed[i] = (edgeX[i] << 16) | (edgeY[i] & 0xffff);
+            }
+            // Fast native numeric sort on TypedArray subarray (zero GC)
+            packed.subarray(0, edgeCnt).sort();
+
+            const hx = this.hullX, hy = this.hullY;
+            const ux = this.upperX, uy = this.upperY;
+            let lLen = 0;
+            for (let i = 0; i < edgeCnt; i++) {
+              const p = packed[i];
+              const px = p >> 16;
+              const py = p & 0xffff;
+              while (lLen >= 2) {
+                const ox = hx[lLen - 2], oy = hy[lLen - 2];
+                const ax = hx[lLen - 1], ay = hy[lLen - 1];
+                if ((ax - ox) * (py - oy) - (ay - oy) * (px - ox) <= 0) lLen--;
+                else break;
+              }
+              hx[lLen] = px;
+              hy[lLen] = py;
+              lLen++;
+            }
+            let uLen = 0;
+            for (let i = edgeCnt - 1; i >= 0; i--) {
+              const p = packed[i];
+              const px = p >> 16;
+              const py = p & 0xffff;
+              while (uLen >= 2) {
+                const ox = ux[uLen - 2], oy = uy[uLen - 2];
+                const ax = ux[uLen - 1], ay = uy[uLen - 1];
+                if ((ax - ox) * (py - oy) - (ay - oy) * (px - ox) <= 0) uLen--;
+                else break;
+              }
+              ux[uLen] = px;
+              uy[uLen] = py;
+              uLen++;
+            }
+            if (lLen > 0) lLen--;
+            if (uLen > 0) uLen--;
+            const hullLen = lLen + uLen;
+            if (hullLen < 4) return null;
+
+            const pxArr = this.polyX, pyArr = this.polyY;
+            for (let i = 0; i < lLen; i++) { pxArr[i] = hx[i]; pyArr[i] = hy[i]; }
+            for (let i = 0; i < uLen; i++) {
+              hx[lLen + i] = ux[i];
+              hy[lLen + i] = uy[i];
+              pxArr[lLen + i] = ux[i];
+              pyArr[lLen + i] = uy[i];
+            }
+
+            let m = hullLen;
+            while (m > 4) {
+              let minArea = Infinity;
+              let dropIdx = 0;
+              for (let i = 0; i < m; i++) {
+                const pi = i === 0 ? m - 1 : i - 1;
+                const ni = i === m - 1 ? 0 : i + 1;
+                const area2 = Math.abs(
+                  (pxArr[i] - pxArr[pi]) * (pyArr[ni] - pyArr[pi]) -
+                  (pyArr[i] - pyArr[pi]) * (pxArr[ni] - pxArr[pi])
+                );
+                if (area2 < minArea) {
+                  minArea = area2;
+                  dropIdx = i;
+                }
+              }
+              for (let i = dropIdx; i < m - 1; i++) {
+                pxArr[i] = pxArr[i + 1];
+                pyArr[i] = pyArr[i + 1];
+              }
+              m--;
+            }
+
+            const cross0 = (pxArr[1] - pxArr[0]) * (pyArr[2] - pyArr[1]) -
+                           (pyArr[1] - pyArr[0]) * (pxArr[2] - pxArr[1]);
+            if (cross0 < 0) {
+              const tx = pxArr[1], ty = pyArr[1];
+              pxArr[1] = pxArr[3]; pyArr[1] = pyArr[3];
+              pxArr[3] = tx; pyArr[3] = ty;
+            }
+
+            const lines = this.lines;
+            const sideX = this.sideX, sideY = this.sideY;
+            const maxSide = sideX.length;
+            for (let e = 0; e < 4; e++) {
+              const eNext = (e + 1) & 3;
+              const p0x = pxArr[e], p0y = pyArr[e];
+              const p1x = pxArr[eNext], p1y = pyArr[eNext];
+              const ex = p1x - p0x, ey = p1y - p0y;
+              const len2 = ex * ex + ey * ey;
+              const len = Math.sqrt(len2);
+              if (len < 6) return null;
+              const invLen2 = 1.0 / len2;
+              const invLen = 1.0 / len;
+              let sc = 0;
+              for (let i = 0; i < hullLen; i++) {
+                const hpx = hx[i], hpy = hy[i];
+                const t = ((hpx - p0x) * ex + (hpy - p0y) * ey) * invLen2;
+                if (t >= 0.14 && t <= 0.86) {
+                  const dist = Math.abs(ey * (hpx - p0x) - ex * (hpy - p0y)) * invLen;
+                  if (dist <= 2.2 && sc < maxSide) {
+                    sideX[sc] = hpx;
+                    sideY[sc] = hpy;
+                    sc++;
+                  }
+                }
+              }
+              if (sc >= 2) {
+                fitLineTLSFlat(sideX, sideY, sc, lines, e * 3);
+              } else {
+                sideX[0] = p0x; sideY[0] = p0y;
+                sideX[1] = p1x; sideY[1] = p1y;
+                fitLineTLSFlat(sideX, sideY, 2, lines, e * 3);
+              }
+            }
+
+            const qPts = this.quadPts;
+            for (let e = 0; e < 4; e++) {
+              if (!intersectLinesFlat(lines, ((e + 3) & 3) * 3, e * 3, qPts, e * 2)) return null;
+            }
+
+            let area2 = 0;
+            for (let i = 0; i < 4; i++) {
+              const i1 = (i + 1) & 3, i2 = (i + 2) & 3;
+              const p0x = qPts[i * 2], p0y = qPts[i * 2 + 1];
+              const p1x = qPts[i1 * 2], p1y = qPts[i1 * 2 + 1];
+              const p2x = qPts[i2 * 2], p2y = qPts[i2 * 2 + 1];
+              const c = (p1x - p0x) * (p2y - p1y) - (p1y - p0y) * (p2x - p1x);
+              if (c <= 1.2) return null;
+              area2 += p0x * p1y - p1x * p0y;
+            }
+            if (Math.abs(area2) * 0.5 < 32) return null;
+
+            return this.refineSubpixelEdges(qPts, w, h);
+          }
+
+          refineSubpixelEdges(qPts, w, h) {
+            const gray = this.gray;
+            const w2 = w - 2, h2 = h - 2;
+            const lines = this.lines;
+            const subX = this.subX, subY = this.subY;
+
+            for (let e = 0; e < 4; e++) {
+              const eNext = (e + 1) & 3;
+              const p0x = qPts[e * 2], p0y = qPts[e * 2 + 1];
+              const p1x = qPts[eNext * 2], p1y = qPts[eNext * 2 + 1];
+              const ex = p1x - p0x, ey = p1y - p0y;
+              const len = Math.hypot(ex, ey);
+              if (len < 8) return qPts;
+              const nx = ey / len, ny = -ex / len;
+              const steps = Math.min(12, Math.max(6, Math.floor(len * 0.45)));
+              let sc = 0;
+              for (let s = 1; s < steps; s++) {
+                const t = 0.15 + 0.70 * (s / steps);
+                const bx = p0x + ex * t, by = p0y + ey * t;
+                let bestGrad = 0, bestOff = 0;
+                for (let d = -1.5; d <= 1.501; d += 0.35) {
+                  const ox = bx + nx * (d + 0.55), oy = by + ny * (d + 0.55);
+                  const ix = bx + nx * (d - 0.55), iy = by + ny * (d - 0.55);
+                  const ox0 = ox | 0, oy0 = oy | 0, ix0 = ix | 0, iy0 = iy | 0;
+                  if (ox0 < 1 || oy0 < 1 || ox0 >= w2 || oy0 >= h2 || ix0 < 1 || iy0 < 1 || ix0 >= w2 || iy0 >= h2) continue;
+                  const odx = ox - ox0, ody = oy - oy0;
+                  const oIdx = oy0 * w + ox0;
+                  const gOut = (gray[oIdx] * (1 - odx) + gray[oIdx + 1] * odx) * (1 - ody) +
+                               (gray[oIdx + w] * (1 - odx) + gray[oIdx + w + 1] * odx) * ody;
+                  const idx2 = iy0 * w + ix0;
+                  const idxDx = ix - ix0, idxDy = iy - iy0;
+                  const gIn = (gray[idx2] * (1 - idxDx) + gray[idx2 + 1] * idxDx) * (1 - idxDy) +
+                              (gray[idx2 + w] * (1 - idxDx) + gray[idx2 + w + 1] * idxDx) * idxDy;
+                  const grad = gOut - gIn;
+                  if (grad > bestGrad) {
+                    bestGrad = grad;
+                    bestOff = d;
+                  }
+                }
+                if (bestGrad > 11 && sc < 16) {
+                  subX[sc] = bx + nx * bestOff;
+                  subY[sc] = by + ny * bestOff;
+                  sc++;
+                }
+              }
+              if (sc >= 4) {
+                fitLineTLSFlat(subX, subY, sc, lines, e * 3);
+              } else {
+                subX[0] = p0x; subY[0] = p0y;
+                subX[1] = p1x; subY[1] = p1y;
+                fitLineTLSFlat(subX, subY, 2, lines, e * 3);
+              }
+            }
+
+            const refPts = this.refPts;
+            for (let e = 0; e < 4; e++) {
+              if (!intersectLinesFlat(lines, ((e + 3) & 3) * 3, e * 3, refPts, e * 2)) return qPts;
+              if (Math.hypot(refPts[e * 2] - qPts[e * 2], refPts[e * 2 + 1] - qPts[e * 2 + 1]) > 2.2) return qPts;
+            }
+            return refPts;
+          }
+
+          decodeQuad(qPts, w, h, lockedId, maxHamming) {
+            if (!computeHomographyFlat(
+              0, 0, 8, 0, 8, 8, 0, 8,
+              qPts[0], qPts[1], qPts[2], qPts[3], qPts[4], qPts[5], qPts[6], qPts[7],
+              hScratch
+            )) return null;
+
+            const H = hScratch;
+            const gray = this.gray;
+            const w1 = w - 1, h1 = h - 1;
+            const border = this.borderBuf;
+            const inner = this.innerBuf;
+            let bIdx = 0, iIdx = 0;
+
+            for (let r = 0; r < 8; r++) {
+              const gyBase = r + 0.5;
+              const isBorderRow = (r === 0 || r === 7);
+              for (let c = 0; c < 8; c++) {
+                const gxBase = c + 0.5;
+                let sum = 0, cnt = 0;
+                for (let s = 0; s < 5; s++) {
+                  const gx = gxBase + cellOffX[s];
+                  const gy = gyBase + cellOffY[s];
+                  const denom = H[6] * gx + H[7] * gy + H[8];
+                  if (denom > -1e-9 && denom < 1e-9) continue;
+                  const invD = 1.0 / denom;
+                  const u = (H[0] * gx + H[1] * gy + H[2]) * invD;
+                  const v = (H[3] * gx + H[4] * gy + H[5]) * invD;
+                  const x0 = Math.floor(u), y0 = Math.floor(v);
+                  if (x0 < 0 || y0 < 0 || x0 >= w1 || y0 >= h1) continue;
+                  const dx = u - x0, dy = v - y0;
+                  const pIdx = y0 * w + x0;
+                  sum += (gray[pIdx] * (1 - dx) + gray[pIdx + 1] * dx) * (1 - dy) +
+                         (gray[pIdx + w] * (1 - dx) + gray[pIdx + w + 1] * dx) * dy;
+                  cnt++;
+                }
+                if (cnt === 0) return null;
+                const val = sum / cnt;
+                if (isBorderRow || c === 0 || c === 7) border[bIdx++] = val;
+                else inner[iIdx++] = val;
+              }
+            }
+
+            let borderSum = 0;
+            for (let i = 0; i < 28; i++) borderSum += border[i];
+            const borderMean = borderSum / 28;
+
+            const sorted = this.sortedBuf;
+            sorted.set(inner);
+            sorted.sort();
+            const whiteRef = (sorted[30] + sorted[31] + sorted[32] + sorted[33] + sorted[34] + sorted[35]) / 6;
+            if (whiteRef - borderMean < 14) return null;
+
+            const thresh = borderMean + (whiteRef - borderMean) * 0.45;
+            let blackBorder = 0;
+            for (let i = 0; i < 28; i++) if (border[i] < thresh) blackBorder++;
+            if (blackBorder < 23) return null;
+
+            // Pack 36 bits into (bitsHi: top 4 bits, bitsLo: bottom 32 bits)
+            let bitsHi = 0, bitsLo = 0;
+            for (let i = 0; i < 4; i++) {
+              if (inner[i] >= thresh) bitsHi |= (1 << (3 - i));
+            }
+            for (let i = 4; i < 36; i++) {
+              if (inner[i] >= thresh) bitsLo |= (1 << (35 - i));
+            }
+            bitsLo = bitsLo >>> 0;
+
+            const match = decodeBits36(bitsLo, bitsHi, lockedId, maxHamming);
+            if (!match) return null;
+            const k = match.rotation;
+            const k0 = k * 2, k1 = ((k + 1) & 3) * 2, k2 = ((k + 2) & 3) * 2, k3 = ((k + 3) & 3) * 2;
+            return {
+              id: match.id,
+              hamming: match.hamming,
+              rotation: k,
+              corners: [
+                [qPts[k0], qPts[k0 + 1]],
+                [qPts[k1], qPts[k1 + 1]],
+                [qPts[k2], qPts[k2 + 1]],
+                [qPts[k3], qPts[k3 + 1]]
+              ]
+            };
+          }
+        }
+
+        const pipeline = new AprilTag3Pipeline();
+        const solver = new Pose6DoFSolver();
+
+        function processFrame(msg) {
+          const rgba = new Uint8ClampedArray(msg.buffer);
+          const dets = pipeline.process(rgba, msg.w, msg.h, msg.lockedId, msg.maxHamming, Boolean(msg.roiRect));
+          const primary = dets[0] || null;
+          if (!primary) return { det: null, pose: null };
+
+          const roi = msg.roiRect || { x: 0, y: 0, w: msg.dispW, h: msg.dispH };
+          const sx = roi.w / msg.w;
+          const sy = roi.h / msg.h;
+          const rawDispCorners = [
+            [roi.x + primary.corners[0][0] * sx, roi.y + primary.corners[0][1] * sy],
+            [roi.x + primary.corners[1][0] * sx, roi.y + primary.corners[1][1] * sy],
+            [roi.x + primary.corners[2][0] * sx, roi.y + primary.corners[2][1] * sy],
+            [roi.x + primary.corners[3][0] * sx, roi.y + primary.corners[3][1] * sy]
+          ];
+          const graceSec = (msg.holdGraceMs || 950) * 0.001;
+          solver.prepareFrame(primary.id, msg.nowSec, graceSec);
+          const dispCorners = solver.smoothCorners(rawDispCorners, msg.nowSec);
+          const activeCm = (msg.regSizes[String(primary.id)] && !msg.manualOverride)
+            ? msg.regSizes[String(primary.id)]
+            : msg.tagSizeCm;
+          const pose = solver.estimate(
+            rawDispCorners,
+            activeCm / 100.0,
+            msg.dispW,
+            msg.dispH,
+            msg.focalFactor,
+            msg.nowSec,
+            msg.need3DCube
+          );
+          return {
+            det: { id: primary.id, hamming: primary.hamming, corners: dispCorners, rawCorners: rawDispCorners },
+            pose
+          };
+        }
+
+        return {
+          setDictionary,
+          setSmoothingPreset: p => solver.setSmoothingPreset(p),
+          reset: () => solver.reset(),
+          processFrame
+        };
+      }
+
+      /* =====================================================================
+         [LAYER 4] SECURITY, VALIDATION & DUAL PERSISTENT STORAGE (LS + IDB)
+      ===================================================================== */
+      const SecureStore = (function () {
+        const LS_KEY = "apriltag36h11_pro_v2";
+        const DB_NAME = "AprilTagProDB_v2";
+        let idb = null;
+        const DEFAULTS = Object.freeze({
+          uiTheme: "charcoal",
+          visualMode: "quad",
+          powerMode: "balanced",
+          defaultSheetOpen: false,
+          showHudCalibBtn: true,
+          keepScreenAwake: true,
+          vibrateOnLock: false,
+          roiTracking: true,
+          procMaxPx: 440,
+          smoothPreset: "balanced",
+          maxHamming: 2,
+          holdGraceMs: 950,
+          tagSizeCm: 16.0,
+          focalFactor: 1.05,
+          isCalibrated: false,
+          calibAspect: null,
+          printTagSizeCm: 16.0,
+          printQuietMm: 20
+        });
+        const state = {
+          ...DEFAULTS,
+          activeNav: "tracker",
+          cameraActive: false,
+          torchOn: false,
+          hudCalibUnlocked: false,
+          sheetExpanded: false,
+          isHeld: false,
+          heldSnapshot: null,
+          manualSizeOverride: false,
+          registry: {},
+          simId: 1,
+          simDistM: 1.40,
+          simRollDeg: 0,
+          simPitchDeg: -6,
+          simYawDeg: 10,
+          simDirty: true,
+          studioStartId: 1,
+          studioCount: 1,
+          studioPrefix: "",
+          lastTrackedId: -1
+        };
+
+        async function initDB() {
+          if (!("indexedDB" in window)) return;
+          return new Promise(resolve => {
+            try {
+              const req = indexedDB.open(DB_NAME, 1);
+              req.onupgradeneeded = e => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+              };
+              req.onsuccess = e => { idb = e.target.result; resolve(); };
+              req.onerror = () => resolve();
+            } catch (e) {
+              resolve();
+            }
+          });
+        }
+
+        function readFromIDB() {
+          if (!idb) return Promise.resolve(null);
+          return new Promise(resolve => {
+            try {
+              const tx = idb.transaction("kv", "readonly");
+              const req = tx.objectStore("kv").get("main");
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            } catch (e) {
+              resolve(null);
+            }
+          });
+        }
+
+        function save() {
+          const payload = {
+            uiTheme: state.uiTheme,
+            visualMode: state.visualMode,
+            powerMode: state.powerMode,
+            defaultSheetOpen: state.defaultSheetOpen,
+            showHudCalibBtn: state.showHudCalibBtn,
+            keepScreenAwake: state.keepScreenAwake,
+            vibrateOnLock: state.vibrateOnLock,
+            roiTracking: state.roiTracking,
+            procMaxPx: state.procMaxPx,
+            smoothPreset: state.smoothPreset,
+            maxHamming: state.maxHamming,
+            holdGraceMs: state.holdGraceMs,
+            tagSizeCm: state.tagSizeCm,
+            focalFactor: state.focalFactor,
+            isCalibrated: state.isCalibrated,
+            calibAspect: state.calibAspect,
+            printTagSizeCm: state.printTagSizeCm,
+            printQuietMm: state.printQuietMm,
+            registry: state.registry
+          };
+          try { localStorage.setItem(LS_KEY, JSON.stringify(payload)); } catch (e) {}
+          if (idb) {
+            try {
+              const tx = idb.transaction("kv", "readwrite");
+              tx.objectStore("kv").put(payload, "main");
+            } catch (e) {}
+          }
+        }
+
+        function applySettingsObj(data) {
+          if (!data || typeof data !== "object") return;
+          if (data.uiTheme === "ivory" || data.uiTheme === "charcoal") state.uiTheme = data.uiTheme;
+          if (data.visualMode === "quad" || data.visualMode === "radar" || data.visualMode === "cube") state.visualMode = data.visualMode;
+          if (data.powerMode === "performance" || data.powerMode === "balanced" || data.powerMode === "saver") state.powerMode = data.powerMode;
+          if (typeof data.defaultSheetOpen === "boolean") state.defaultSheetOpen = data.defaultSheetOpen;
+          if (typeof data.showHudCalibBtn === "boolean") state.showHudCalibBtn = data.showHudCalibBtn;
+          if (typeof data.keepScreenAwake === "boolean") state.keepScreenAwake = data.keepScreenAwake;
+          if (typeof data.vibrateOnLock === "boolean") state.vibrateOnLock = data.vibrateOnLock;
+          if (typeof data.roiTracking === "boolean") state.roiTracking = data.roiTracking;
+          if ([360, 440, 560, 640].includes(Number(data.procMaxPx))) state.procMaxPx = Number(data.procMaxPx);
+          if (["instant", "balanced", "ultra"].includes(data.smoothPreset)) state.smoothPreset = data.smoothPreset;
+          if ([1, 2, 3].includes(Number(data.maxHamming))) state.maxHamming = Number(data.maxHamming);
+          if ([450, 950, 1500].includes(Number(data.holdGraceMs))) state.holdGraceMs = Number(data.holdGraceMs);
+          if (Number.isFinite(data.tagSizeCm) && data.tagSizeCm >= 1 && data.tagSizeCm <= 200) state.tagSizeCm = Number(data.tagSizeCm);
+          if (Number.isFinite(data.focalFactor) && data.focalFactor >= 0.4 && data.focalFactor <= 3.0) {
+            state.focalFactor = Number(data.focalFactor);
+            state.isCalibrated = Boolean(data.isCalibrated);
+          }
+          if (Number.isFinite(data.calibAspect) && data.calibAspect > 0.1 && data.calibAspect < 10) {
+            state.calibAspect = Number(data.calibAspect);
+          } else {
+            state.calibAspect = null;
+          }
+          if (Number.isFinite(data.printTagSizeCm) && data.printTagSizeCm >= 4 && data.printTagSizeCm <= 18) state.printTagSizeCm = Number(data.printTagSizeCm);
+          if ([15, 20, 25].includes(Number(data.printQuietMm))) state.printQuietMm = Number(data.printQuietMm);
+        }
+
+        async function hydrate() {
+          let data = null;
+          try {
+            const raw = localStorage.getItem(LS_KEY);
+            if (raw) data = JSON.parse(raw);
+          } catch (e) {}
+          if (!data) {
+            data = await readFromIDB();
+            if (data) {
+              try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
+            }
+          }
+          if (!data || typeof data !== "object") return;
+          applySettingsObj(data);
+          if (data.registry && typeof data.registry === "object") state.registry = data.registry;
+        }
+
+        function factoryReset() {
+          Object.assign(state, DEFAULTS);
+          state.registry = {};
+          state.manualSizeOverride = false;
+          state.hudCalibUnlocked = false;
+          save();
+        }
+
+        function exportJSON(customCodes) {
+          return JSON.stringify({
+            app: "AprilTag36h11-6DoF",
+            version: 4,
+            exportedAt: new Date().toISOString(),
+            settings: {
+              uiTheme: state.uiTheme,
+              visualMode: state.visualMode,
+              powerMode: state.powerMode,
+              defaultSheetOpen: state.defaultSheetOpen,
+              showHudCalibBtn: state.showHudCalibBtn,
+              keepScreenAwake: state.keepScreenAwake,
+              vibrateOnLock: state.vibrateOnLock,
+              roiTracking: state.roiTracking,
+              procMaxPx: state.procMaxPx,
+              smoothPreset: state.smoothPreset,
+              maxHamming: state.maxHamming,
+              holdGraceMs: state.holdGraceMs,
+              tagSizeCm: state.tagSizeCm,
+              focalFactor: state.focalFactor,
+              isCalibrated: state.isCalibrated,
+              calibAspect: state.calibAspect,
+              printTagSizeCm: state.printTagSizeCm,
+              printQuietMm: state.printQuietMm
+            },
+            registry: state.registry,
+            customCodes: customCodes || null
+          }, null, 2);
+        }
+
+        function importJSON(obj, dict) {
+          if (!obj || obj.app !== "AprilTag36h11-6DoF") {
+            return { ok: false, msg: "✘ ملف النسخة غير متوافق مع التطبيق." };
+          }
+          applySettingsObj(obj.settings || obj);
+          if (obj.registry && typeof obj.registry === "object") {
+            const cleanReg = {};
+            for (const [k, v] of Object.entries(obj.registry)) {
+              const idNum = parseInt(k, 10);
+              if (Number.isInteger(idNum) && idNum >= 0 && v && Number.isFinite(v.sizeCm)) {
+                cleanReg[String(idNum)] = {
+                  sizeCm: Math.max(1, Math.min(200, Number(v.sizeCm))),
+                  name: String(v.name || "").slice(0, 40)
+                };
+              }
+            }
+            state.registry = cleanReg;
+          }
+          if (Array.isArray(obj.customCodes) && obj.customCodes.length > 0) {
+            dict.importFromText(obj.customCodes.join(", "));
+          }
+          save();
+          return { ok: true, msg: "✔ تمت استعادة جميع الإعدادات والسجل بنجاح." };
+        }
+
+        return { state, initDB, save, hydrate, factoryReset, exportJSON, importJSON, hasIDB: () => Boolean(idb) };
+      })();
+
+      /* =====================================================================
+         [LAYER 5] VELOCITY-AWARE VISUAL SMOOTHER, ADAPTIVE BATTERY ENGINE & UI
+      ===================================================================== */
+      class QuadDisplaySmoother {
+        constructor() {
+          this.active = false;
+          this.tagId = -1;
+          this.disp = new Float64Array(8);
+          this.target = new Float64Array(8);
+          this.vel = new Float64Array(8);
+          this.lastTargetMs = 0;
+          this.lastStepMs = 0;
+          this.centerVx = 0;
+          this.centerVy = 0;
+          this.lastCenterX = 0;
+          this.lastCenterY = 0;
+          this.motionPx = 0;
+          this.outCorners = [[0, 0], [0, 0], [0, 0], [0, 0]];
+        }
+        reset() {
+          this.active = false;
+          this.tagId = -1;
+          this.vel.fill(0);
+          this.centerVx = 0;
+          this.centerVy = 0;
+          this.motionPx = 0;
+        }
+        updateTarget(id, corners, nowMs) {
+          const cx = (corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) * 0.25;
+          const cy = (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) * 0.25;
+          if (!this.active || id !== this.tagId || (nowMs - this.lastTargetMs) > 450) {
+            for (let i = 0; i < 4; i++) {
+              this.disp[i * 2] = corners[i][0];
+              this.disp[i * 2 + 1] = corners[i][1];
+              this.target[i * 2] = corners[i][0];
+              this.target[i * 2 + 1] = corners[i][1];
+            }
+            this.vel.fill(0);
+            this.centerVx = 0;
+            this.centerVy = 0;
+            this.lastCenterX = cx;
+            this.lastCenterY = cy;
+            this.motionPx = 10;
+            this.active = true;
+            this.tagId = id;
+            this.lastTargetMs = nowMs;
+            this.lastStepMs = nowMs;
+            return;
+          }
+          const dtSec = Math.max(0.008, Math.min(0.2, (nowMs - this.lastTargetMs) * 0.001));
+          let maxDelta = 0;
+          for (let i = 0; i < 4; i++) {
+            const nx = corners[i][0], ny = corners[i][1];
+            const dx = nx - this.target[i * 2];
+            const dy = ny - this.target[i * 2 + 1];
+            const d = Math.hypot(dx, dy);
+            if (d > maxDelta) maxDelta = d;
+            // Clamped exponential velocity estimate (px/sec)
+            const vx = Math.max(-1800, Math.min(1800, dx / dtSec));
+            const vy = Math.max(-1800, Math.min(1800, dy / dtSec));
+            this.vel[i * 2] = this.vel[i * 2] * 0.45 + vx * 0.55;
+            this.vel[i * 2 + 1] = this.vel[i * 2 + 1] * 0.45 + vy * 0.55;
+            this.target[i * 2] = nx;
+            this.target[i * 2 + 1] = ny;
+          }
+          this.centerVx = this.centerVx * 0.4 + Math.max(-1800, Math.min(1800, (cx - this.lastCenterX) / dtSec)) * 0.6;
+          this.centerVy = this.centerVy * 0.4 + Math.max(-1800, Math.min(1800, (cy - this.lastCenterY) / dtSec)) * 0.6;
+          this.lastCenterX = cx;
+          this.lastCenterY = cy;
+          this.motionPx = this.motionPx * 0.4 + maxDelta * 0.6;
+          this.lastTargetMs = nowMs;
+        }
+        step(nowMs) {
+          if (!this.active) return null;
+          const dtSec = Math.max(0.001, Math.min(0.05, (nowMs - this.lastStepMs) * 0.001));
+          this.lastStepMs = nowMs;
+          // Short bounded extrapolation between camera frames (max 32ms)
+          const leadSec = Math.min(0.032, Math.max(0, (nowMs - this.lastTargetMs) * 0.001));
+          // Velocity-aware smoothing rate: fast when moving, silky damped when still
+          const speed = Math.hypot(this.centerVx, this.centerVy);
+          const rate = speed > 140 ? 34.0 : (speed > 35 ? 24.0 : 16.0);
+          const alpha = 1.0 - Math.exp(-rate * dtSec);
+          for (let i = 0; i < 4; i++) {
+            const ix = i * 2, iy = ix + 1;
+            const predX = this.target[ix] + this.vel[ix] * leadSec * 0.65;
+            const predY = this.target[iy] + this.vel[iy] * leadSec * 0.65;
+            this.disp[ix] += (predX - this.disp[ix]) * alpha;
+            this.disp[iy] += (predY - this.disp[iy]) * alpha;
+            this.outCorners[i][0] = this.disp[ix];
+            this.outCorners[i][1] = this.disp[iy];
+          }
+          return this.outCorners;
+        }
+      }
+
+      const App = (function () {
+        const dict = new Tag36h11Dictionary();
+        const vision = createVisionCore();
+        const quadSmoother = new QuadDisplaySmoother();
+
+        const mainCanvas = document.getElementById("mainCanvas");
+        const mainCtx = mainCanvas.getContext("2d", { alpha: false });
+        const procCanvas = document.createElement("canvas");
+        const procCtx = procCanvas.getContext("2d", { willReadFrequently: true });
+        const roiCanvas = document.createElement("canvas");
+        const roiCtx = roiCanvas.getContext("2d", { willReadFrequently: true });
+        const videoEl = document.createElement("video");
+        videoEl.setAttribute("playsinline", "");
+        videoEl.setAttribute("muted", "");
+        videoEl.muted = true;
+
+        // Cached DOM references for zero-lookup, dirty-checked hot loop updates
+        const DOM = {
+          viewportWrap: document.getElementById("viewportWrap"),
+          statusDot: document.getElementById("statusDot"),
+          statusTag: document.getElementById("statusTag"),
+          statusSpeed: document.getElementById("statusSpeed"),
+          roiStatusBadge: document.getElementById("roiStatusBadge"),
+          valDistM: document.getElementById("valDistM"),
+          valDistCm: document.getElementById("valDistCm"),
+          valX: document.getElementById("valX"),
+          valY: document.getElementById("valY"),
+          valZ: document.getElementById("valZ"),
+          valPitch: document.getElementById("valPitch"),
+          valYaw: document.getElementById("valYaw"),
+          valRoll: document.getElementById("valRoll"),
+          hudCalibBar: document.getElementById("hudCalibBar"),
+          btnHudCalibrate: document.getElementById("btnHudCalibrate"),
+          hudAlignTitle: document.getElementById("hudAlignTitle"),
+          hudAlignSub: document.getElementById("hudAlignSub")
+        };
+
+        const domCache = {
+          dotLocked: null,
+          distStale: null,
+          statusTag: null,
+          statusSpeed: null,
+          roiText: null,
+          roiLocked: null,
+          valDistM: null,
+          valDistCm: null,
+          valX: null,
+          valY: null,
+          valZ: null,
+          valPitch: null,
+          valYaw: null,
+          valRoll: null,
+          calibShow: null,
+          calibAligned: null,
+          calibDisabled: null,
+          calibBtnClass: null,
+          calibTitle: null,
+          calibSub: null
+        };
+
+        function setTextDirty(el, key, val) {
+          if (domCache[key] !== val) {
+            domCache[key] = val;
+            el.textContent = val;
+          }
+        }
+        function setClassToggleDirty(el, key, cls, flag) {
+          if (domCache[key] !== flag) {
+            domCache[key] = flag;
+            el.classList.toggle(cls, flag);
+          }
+        }
+
+        let videoStream = null;
+        let videoTrack = null;
+        let wakeLockSentinel = null;
+        let latestDet = null;
+        let latestPose = null;
+        let lastValidTime = 0;
+        let lastVisionRunMs = 0;
+        let lastMotionMs = 0;
+        let lastTelemetryUiMs = 0;
+        let lastShownDistM = -1;
+        let lastVideoTime = -1;
+        let lastCalibSample = null;
+        let fpsSmooth = 60;
+        let lastFrameMs = 0;
+        let lastProcMs = 0;
+        let toastTimer = null;
+
+        // Strict lifecycle & frame scheduling state
+        let rafId = 0;
+        let rvfcId = 0;
+        let loopRunning = false;
+        let hasNewRvfcFrame = false;
+        const supportsRVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+        let rafTickCount = 0;
+        let visionRunCount = 0;
+
+        // Cached registry sizes map (updated only on registry edits, zero per-frame allocation)
+        let regSizesCache = {};
+        function rebuildRegSizesCache() {
+          const out = {};
+          const reg = SecureStore.state.registry;
+          for (const k in reg) {
+            if (Object.prototype.hasOwnProperty.call(reg, k)) out[k] = reg[k].sizeCm;
+          }
+          regSizesCache = out;
+        }
+
+        function toast(msg) {
+          const el = document.getElementById("hudToast");
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+        }
+
+        async function syncWakeLock() {
+          const st = SecureStore.state;
+          const shouldLock = st.cameraActive && st.keepScreenAwake && st.activeNav === "tracker" && !document.hidden;
+          if (shouldLock && "wakeLock" in navigator) {
+            try {
+              if (!wakeLockSentinel) {
+                wakeLockSentinel = await navigator.wakeLock.request("screen");
+                wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+              }
+            } catch (e) {}
+          } else if (!shouldLock && wakeLockSentinel) {
+            try { await wakeLockSentinel.release(); } catch (e) {}
+            wakeLockSentinel = null;
+          }
+        }
+
+        function scheduleRVFC() {
+          if (!supportsRVFC || !SecureStore.state.cameraActive || !loopRunning || rvfcId) return;
+          try {
+            rvfcId = videoEl.requestVideoFrameCallback(() => {
+              rvfcId = 0;
+              hasNewRvfcFrame = true;
+              if (loopRunning && SecureStore.state.cameraActive) scheduleRVFC();
+            });
+          } catch (e) {
+            rvfcId = 0;
+          }
+        }
+
+        function cancelRVFC() {
+          if (rvfcId && supportsRVFC && typeof videoEl.cancelVideoFrameCallback === "function") {
+            try { videoEl.cancelVideoFrameCallback(rvfcId); } catch (e) {}
+          }
+          rvfcId = 0;
+          hasNewRvfcFrame = false;
+        }
+
+        function startLoop() {
+          if (document.hidden || SecureStore.state.activeNav !== "tracker") return;
+          if (loopRunning) {
+            if (SecureStore.state.cameraActive) scheduleRVFC();
+            return;
+          }
+          loopRunning = true;
+          lastFrameMs = 0;
+          if (SecureStore.state.cameraActive) scheduleRVFC();
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function stopLoop() {
+          loopRunning = false;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          cancelRVFC();
+          lastFrameMs = 0;
+        }
+
+        function requestSimUpdate() {
+          SecureStore.state.simDirty = true;
+          if (!SecureStore.state.cameraActive && SecureStore.state.activeNav === "tracker" && !document.hidden) {
+            startLoop();
+          }
+        }
+
+        function setSheetExpanded(expanded) {
+          const st = SecureStore.state;
+          st.sheetExpanded = Boolean(expanded);
+          const sheet = document.getElementById("telemetrySheet");
+          const btn = document.getElementById("btnToggleSheet");
+          sheet.classList.toggle("expanded", st.sheetExpanded);
+          if (st.sheetExpanded) {
+            btn.className = "btn sheet-btn";
+            btn.innerHTML = `${Icons.chevronDown}<span>إخفاء</span>`;
+          } else {
+            btn.className = "btn sheet-btn btn-emerald";
+            btn.innerHTML = `${Icons.chevronUp}<span>القياسات</span>`;
+          }
+        }
+
+        async function startCamera() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return {
+              ok: false,
+              msg: window.location.protocol === "file:"
+                ? "<strong>تنبيه الأمان في أندرويد:</strong> فتح الملف مباشرة عبر <span class='mono'>file://</span> يمنع تشغيل الكاميرا. اضغط زر التشغيل ▶ من داخل TrebEdit لتشغيله عبر <span class='mono'>localhost</span>."
+                : "<strong>الكاميرا غير مدعومة:</strong> المتصفح لا يدعم الوصول للكاميرا."
+            };
+          }
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: {
+                facingMode: { ideal: "environment" },
+                width: { ideal: 1280, max: 1280 },
+                height: { ideal: 720, max: 720 },
+                frameRate: { ideal: 60 }
+              }
+            });
+          } catch (primaryErr) {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: { facingMode: { ideal: "environment" } }
+              });
+            } catch (fallbackErr) {
+              stopCamera();
+              return {
+                ok: false,
+                msg: window.location.protocol === "file:"
+                  ? "<strong>تعذر فتح الكاميرا على مسار file://:</strong> شغّل الصفحة عبر السيرفر المحلي في TrebEdit (<span class='mono'>localhost</span>)."
+                  : `<strong>تعذر الوصول للكاميرا:</strong> ${Utils.escapeHTML(fallbackErr && fallbackErr.message ? fallbackErr.message : "تحقق من إذن الكاميرا.")}`
+              };
+            }
+          }
+          try {
+            videoStream = stream;
+            videoTrack = stream.getVideoTracks()[0] || null;
+            videoEl.srcObject = stream;
+            lastVideoTime = -1;
+            hasNewRvfcFrame = false;
+            await videoEl.play();
+            const caps = videoTrack && videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+            return { ok: true, hasTorch: Boolean(caps && caps.torch) };
+          } catch (playErr) {
+            stopCamera();
+            return {
+              ok: false,
+              msg: `<strong>تعذر بدء بث الكاميرا:</strong> ${Utils.escapeHTML(playErr && playErr.message ? playErr.message : "خطأ غير متوقع.")}`
+            };
+          }
+        }
+
+        function stopCamera() {
+          cancelRVFC();
+          if (videoStream) {
+            videoStream.getTracks().forEach(t => {
+              try { t.stop(); } catch (e) {}
+            });
+          }
+          videoStream = null;
+          videoTrack = null;
+          try { videoEl.pause(); videoEl.srcObject = null; } catch (e) {}
+          lastVideoTime = -1;
+          quadSmoother.reset();
+        }
+
+        function getAdaptiveVisionIntervalMs(nowMs) {
+          const mode = SecureStore.state.powerMode;
+          if (mode === "performance") return 0;
+          const isLocked = Boolean(latestDet);
+          const stationaryMs = nowMs - lastMotionMs;
+          const lostMs = nowMs - lastValidTime;
+          if (mode === "saver") {
+            if (!isLocked && lostMs > 1800) return 160;
+            if (isLocked && stationaryMs > 500) return 125;
+            return 55;
+          }
+          // balanced (default)
+          if (!isLocked && lostMs > 2500) return 90;
+          if (isLocked && stationaryMs > 650) return 66;
+          return 0;
+        }
+
+        function renderSimulatorScene(ctx, w, h) {
+          const st = SecureStore.state;
+          const isIvory = st.uiTheme === "ivory";
+          ctx.fillStyle = isIvory ? "#EAE2D3" : "#141619";
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = isIvory ? "rgba(21,23,26,0.06)" : "rgba(250,246,239,0.045)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+          const tagM = st.tagSizeCm / 100.0;
+          const half = tagM * 0.5;
+          const fx = Math.max(w, h) * st.focalFactor;
+          const cx = w * 0.5, cy = h * 0.5;
+          const d2r = Math.PI / 180;
+          const rx = st.simPitchDeg * d2r, ry = st.simYawDeg * d2r, rz = st.simRollDeg * d2r;
+          const cxR = Math.cos(rx), sxR = Math.sin(rx);
+          const cyR = Math.cos(ry), syR = Math.sin(ry);
+          const czR = Math.cos(rz), szR = Math.sin(rz);
+          const r00 = czR * cyR, r01 = czR * syR * sxR - szR * cxR;
+          const r10 = szR * cyR, r11 = szR * syR * sxR + czR * cxR;
+          const r20 = -syR, r21 = cyR * sxR;
+
+          const proj = (lx, ly) => {
+            const X = r00 * lx + r01 * ly;
+            const Y = r10 * lx + r11 * ly;
+            const Z = Math.max(0.1, r20 * lx + r21 * ly + st.simDistM);
+            return [fx * (X / Z) + cx, fx * (Y / Z) + cy];
+          };
+          const pw = half * 1.32, ph = half * 1.85;
+          const paper = [proj(-pw, -ph), proj(pw, -ph), proj(pw, ph), proj(-pw, ph)];
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(paper[0][0], paper[0][1]);
+          for (let i = 1; i < 4; i++) ctx.lineTo(paper[i][0], paper[i][1]);
+          ctx.closePath();
+          ctx.fill();
+
+          const m6 = dict.getMatrix6(st.simId);
+          const step = tagM / 8.0;
+          ctx.fillStyle = "#050505";
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const isBlack = (r === 0 || r === 7 || c === 0 || c === 7) || (m6[r - 1][c - 1] === 0);
+              if (!isBlack) continue;
+              const x0 = -half + c * step, y0 = -half + r * step;
+              const x1 = x0 + step + 0.0002, y1 = y0 + step + 0.0002;
+              const q = [proj(x0, y0), proj(x1, y0), proj(x1, y1), proj(x0, y1)];
+              ctx.beginPath();
+              ctx.moveTo(q[0][0], q[0][1]);
+              for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        }
+
+        function drawOverlay(ctx, w, h, det, pose, drawCorners) {
+          const mode = SecureStore.state.visualMode;
+          if (mode === "radar") {
+            const cx = w * 0.5, cy = h * 0.5, maxR = Math.min(w, h) * 0.36;
+            ctx.save();
+            ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 3; i++) {
+              const f = i === 0 ? 0.33 : (i === 1 ? 0.66 : 1.0);
+              ctx.beginPath(); ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(cx - maxR - 12, cy); ctx.lineTo(cx + maxR + 12, cy);
+            ctx.moveTo(cx, cy - maxR - 12); ctx.lineTo(cx, cy + maxR + 12);
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (!det || !pose) return;
+          const c = drawCorners || det.corners;
+          ctx.save();
+          // Uniform green frame on all 4 sides (no orange top edge, no center dot in 2D/3D)
+          ctx.beginPath();
+          ctx.moveTo(c[0][0], c[0][1]);
+          ctx.lineTo(c[1][0], c[1][1]);
+          ctx.lineTo(c[2][0], c[2][1]);
+          ctx.lineTo(c[3][0], c[3][1]);
+          ctx.closePath();
+          ctx.strokeStyle = "#10B981";
+          ctx.lineWidth = 2.4;
+          ctx.lineJoin = "round";
+          ctx.stroke();
+
+          if (mode === "cube" && pose.topCorners && pose.axes2D) {
+            const tc = pose.topCorners;
+            ctx.strokeStyle = "rgba(16, 185, 129, 0.85)";
+            ctx.lineWidth = 1.4;
+            for (let i = 0; i < 4; i++) {
+              ctx.beginPath(); ctx.moveTo(c[i][0], c[i][1]); ctx.lineTo(tc[i][0], tc[i][1]); ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(tc[0][0], tc[0][1]);
+            for (let i = 1; i < 4; i++) ctx.lineTo(tc[i][0], tc[i][1]);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+            ctx.fill();
+            ctx.stroke();
+            const ax = pose.axes2D;
+            const drawAxis = (pt, col, lbl) => {
+              ctx.strokeStyle = col; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(ax.origin[0], ax.origin[1]); ctx.lineTo(pt[0], pt[1]); ctx.stroke();
+              ctx.fillStyle = col; ctx.font = "bold 11px monospace"; ctx.fillText(lbl, pt[0] + 4, pt[1] + 4);
+            };
+            drawAxis(ax.x, "#F06A24", "X");
+            drawAxis(ax.y, "#10B981", "Y");
+            drawAxis(ax.z, "#F8F5F0", "Z");
+          } else if (mode === "radar") {
+            const cx = w * 0.5, cy = h * 0.5;
+            const tx = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) * 0.25;
+            const ty = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) * 0.25;
+            ctx.strokeStyle = "#10B981"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#10B981"; ctx.beginPath(); ctx.arc(tx, ty, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+
+          const midX = (c[0][0] + c[1][0]) * 0.5;
+          const midY = Math.max(46, (c[0][1] + c[1][1]) * 0.5 - 12);
+          const reg = SecureStore.state.registry[String(det.id)];
+          const label = `▲ ID #${det.id}${reg && reg.name ? ` (${reg.name})` : ""} | ${pose.distanceM.toFixed(2)} m`;
+          ctx.font = "bold 11.5px system-ui, monospace";
+          const bw = ctx.measureText(label).width + 14;
+          const bx = Math.max(8, Math.min(w - bw - 8, midX - bw * 0.5));
+          const by = midY - 20;
+          ctx.fillStyle = "rgba(18, 20, 23, 0.92)";
+          ctx.strokeStyle = "#10B981";
+          ctx.lineWidth = 1.2;
+          Utils.drawRoundRect(ctx, bx, by, bw, 22, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#F8F5F0";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, bx + bw * 0.5, by + 11);
+          ctx.restore();
+        }
+
+        function updateTelemetry(det, pose, isStale, nowMs, forceUi) {
+          const st = SecureStore.state;
+          const activeDet = (st.isHeld && st.heldSnapshot) ? st.heldSnapshot.det : det;
+          const activePose = (st.isHeld && st.heldSnapshot) ? st.heldSnapshot.pose : pose;
+          const tNow = nowMs || performance.now();
+
+          if (activeDet && activePose) {
+            setClassToggleDirty(DOM.statusDot, "dotLocked", "locked", !isStale);
+            setClassToggleDirty(DOM.valDistM, "distStale", "stale", Boolean(isStale && !st.isHeld));
+            setTextDirty(DOM.statusTag, "statusTag", `ID #${String(activeDet.id).padStart(3, "0")}`);
+
+            const distMoved = lastShownDistM < 0 || Math.abs(activePose.distanceM - lastShownDistM) >= 0.02;
+            const dueForCadence = forceUi || !st.cameraActive || (tNow - lastTelemetryUiMs) >= 110;
+
+            if (distMoved || dueForCadence) {
+              lastShownDistM = activePose.distanceM;
+              setTextDirty(DOM.valDistM, "valDistM", `${activePose.distanceM.toFixed(2)} m`);
+              setTextDirty(DOM.valDistCm, "valDistCm", `${Math.round(activePose.distanceCm)} cm`);
+            }
+            if (st.sheetExpanded && dueForCadence) {
+              lastTelemetryUiMs = tNow;
+              setTextDirty(DOM.valX, "valX", activePose.xCm.toFixed(1));
+              setTextDirty(DOM.valY, "valY", activePose.yCm.toFixed(1));
+              setTextDirty(DOM.valZ, "valZ", activePose.zCm.toFixed(1));
+              setTextDirty(DOM.valPitch, "valPitch", `${activePose.pitch.toFixed(1)}°`);
+              setTextDirty(DOM.valYaw, "valYaw", `${activePose.yaw.toFixed(1)}°`);
+              setTextDirty(DOM.valRoll, "valRoll", `${activePose.roll.toFixed(1)}°`);
+            } else if (dueForCadence) {
+              lastTelemetryUiMs = tNow;
+            }
+          } else {
+            lastShownDistM = -1;
+            lastTelemetryUiMs = tNow;
+            setClassToggleDirty(DOM.statusDot, "dotLocked", "locked", false);
+            setClassToggleDirty(DOM.valDistM, "distStale", "stale", false);
+            setTextDirty(DOM.statusTag, "statusTag", "ID #---");
+            setTextDirty(DOM.valDistM, "valDistM", "-.-- m");
+            setTextDirty(DOM.valDistCm, "valDistCm", "--- cm");
+            if (st.sheetExpanded) {
+              setTextDirty(DOM.valX, "valX", "--");
+              setTextDirty(DOM.valY, "valY", "--");
+              setTextDirty(DOM.valZ, "valZ", "--");
+              setTextDirty(DOM.valPitch, "valPitch", "--");
+              setTextDirty(DOM.valYaw, "valYaw", "--");
+              setTextDirty(DOM.valRoll, "valRoll", "--");
+            }
+          }
+
+          const showCalib = Boolean(st.cameraActive && st.showHudCalibBtn && st.hudCalibUnlocked);
+          setClassToggleDirty(DOM.hudCalibBar, "calibShow", "show", showCalib);
+          if (showCalib) {
+            if (det && pose && !isStale) {
+              const aligned = Math.abs(pose.pitch) <= 8 && Math.abs(pose.yaw) <= 8;
+              if (domCache.calibDisabled !== false) {
+                domCache.calibDisabled = false;
+                DOM.btnHudCalibrate.disabled = false;
+              }
+              setClassToggleDirty(DOM.hudCalibBar, "calibAligned", "aligned", aligned);
+              const btnCls = aligned ? "btn btn-emerald-solid" : "btn btn-amber";
+              if (domCache.calibBtnClass !== btnCls) {
+                domCache.calibBtnClass = btnCls;
+                DOM.btnHudCalibrate.className = btnCls;
+              }
+              setTextDirty(DOM.hudAlignTitle, "calibTitle", aligned ? "✔ الهاتف مستقيم وجاهز للتثبيت" : "عدّل استقامة الهاتف نحو التاج");
+              setTextDirty(DOM.hudAlignSub, "calibSub", `Pitch ${pose.pitch.toFixed(0)}° | Yaw ${pose.yaw.toFixed(0)}°`);
+            } else {
+              if (domCache.calibDisabled !== true) {
+                domCache.calibDisabled = true;
+                DOM.btnHudCalibrate.disabled = true;
+              }
+              setClassToggleDirty(DOM.hudCalibBar, "calibAligned", "aligned", false);
+              if (domCache.calibBtnClass !== "btn") {
+                domCache.calibBtnClass = "btn";
+                DOM.btnHudCalibrate.className = "btn";
+              }
+              setTextDirty(DOM.hudAlignTitle, "calibTitle", "وجّه الكاميرا نحو التاج");
+              setTextDirty(DOM.hudAlignSub, "calibSub", "قِف على بعد 1.00m باستقامة");
+            }
+          }
+        }
+
+        function tick(nowMs) {
+          rafId = 0;
+          const st = SecureStore.state;
+          if (!loopRunning || document.hidden || st.activeNav !== "tracker") {
+            loopRunning = false;
+            return;
+          }
+          rafTickCount++;
+
+          if (lastFrameMs > 0) {
+            const dt = nowMs - lastFrameMs;
+            if (dt > 1 && dt < 400) fpsSmooth = fpsSmooth * 0.88 + (1000 / dt) * 0.12;
+          }
+          lastFrameMs = nowMs;
+
+          const dispW = DOM.viewportWrap.clientWidth || 360;
+          const dispH = DOM.viewportWrap.clientHeight || 360;
+          if (mainCanvas.width !== dispW || mainCanvas.height !== dispH) {
+            mainCanvas.width = dispW;
+            mainCanvas.height = dispH;
+            st.simDirty = true;
+          }
+
+          let frameFreshHit = false;
+          if (st.cameraActive) {
+            if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+              const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+              const vRatio = vw / vh, dRatio = dispW / dispH;
+              let visX = 0, visY = 0, visW = vw, visH = vh;
+              if (vRatio > dRatio) { visW = vh * dRatio; visX = (vw - visW) * 0.5; }
+              else { visH = vw / dRatio; visY = (vh - visH) * 0.5; }
+              mainCtx.drawImage(videoEl, visX, visY, visW, visH, 0, 0, dispW, dispH);
+
+              const currVidTime = videoEl.currentTime;
+              const isNewVideoFrame = supportsRVFC ? hasNewRvfcFrame : (currVidTime !== lastVideoTime);
+              const minInterval = getAdaptiveVisionIntervalMs(nowMs);
+              const canRunVision = isNewVideoFrame && (nowMs - lastVisionRunMs) >= minInterval;
+
+              if (canRunVision) {
+                hasNewRvfcFrame = false;
+                lastVideoTime = currVidTime;
+                lastVisionRunMs = nowMs;
+                const t0 = performance.now();
+                let res = { det: null, pose: null };
+
+                const canUseRoi = st.roiTracking && latestDet && (nowMs - lastValidTime) < 380;
+                if (canUseRoi) {
+                  const c = latestDet.corners;
+                  const dtPred = Math.min(0.08, Math.max(0, (nowMs - lastValidTime) * 0.001));
+                  const shiftX = quadSmoother.centerVx * dtPred;
+                  const shiftY = quadSmoother.centerVy * dtPred;
+                  const minX = Math.min(c[0][0], c[1][0], c[2][0], c[3][0]) + shiftX;
+                  const maxX = Math.max(c[0][0], c[1][0], c[2][0], c[3][0]) + shiftX;
+                  const minY = Math.min(c[0][1], c[1][1], c[2][1], c[3][1]) + shiftY;
+                  const maxY = Math.max(c[0][1], c[1][1], c[2][1], c[3][1]) + shiftY;
+                  const span = Math.max(maxX - minX, maxY - minY);
+                  const speedPad = Math.min(90, Math.hypot(shiftX, shiftY) * 1.35);
+                  const pad = Math.max(54, span * 1.15 + speedPad);
+                  const rx = Math.max(0, minX - pad);
+                  const ry = Math.max(0, minY - pad);
+                  const rr = Math.min(dispW, maxX + pad);
+                  const rb = Math.min(dispH, maxY + pad);
+                  const rwDisp = Math.max(40, rr - rx);
+                  const rhDisp = Math.max(40, rb - ry);
+                  const vScaleX = visW / dispW;
+                  const vScaleY = visH / dispH;
+                  const srcX = visX + rx * vScaleX;
+                  const srcY = visY + ry * vScaleY;
+                  const srcW = rwDisp * vScaleX;
+                  const srcH = rhDisp * vScaleY;
+                  const roiMax = st.powerMode === "saver" ? 196 : 232;
+                  const aspect = rwDisp / rhDisp;
+                  const rw = aspect >= 1 ? roiMax : Math.max(84, Math.round(roiMax * aspect));
+                  const rh = aspect >= 1 ? Math.max(84, Math.round(roiMax / aspect)) : roiMax;
+                  if (roiCanvas.width !== rw || roiCanvas.height !== rh) {
+                    roiCanvas.width = rw;
+                    roiCanvas.height = rh;
+                  }
+                  roiCtx.drawImage(videoEl, srcX, srcY, srcW, srcH, 0, 0, rw, rh);
+                  const roiImg = roiCtx.getImageData(0, 0, rw, rh);
+                  res = vision.processFrame({
+                    buffer: roiImg.data.buffer,
+                    w: rw,
+                    h: rh,
+                    dispW,
+                    dispH,
+                    roiRect: { x: rx, y: ry, w: rwDisp, h: rhDisp },
+                    lockedId: latestDet.id,
+                    tagSizeCm: st.tagSizeCm,
+                    manualOverride: st.manualSizeOverride,
+                    regSizes: regSizesCache,
+                    focalFactor: st.focalFactor,
+                    maxHamming: st.maxHamming,
+                    holdGraceMs: st.holdGraceMs,
+                    nowSec: nowMs * 0.001,
+                    need3DCube: st.visualMode === "cube"
+                  });
+                }
+
+                if (!res.det) {
+                  const effectiveMaxPx = st.powerMode === "saver" ? Math.min(st.procMaxPx, 380) : st.procMaxPx;
+                  const scale = Math.min(1, effectiveMaxPx / Math.max(dispW, dispH));
+                  const pw = Math.max(220, Math.round(dispW * scale));
+                  const ph = Math.max(180, Math.round(dispH * scale));
+                  if (procCanvas.width !== pw || procCanvas.height !== ph) {
+                    procCanvas.width = pw;
+                    procCanvas.height = ph;
+                  }
+                  procCtx.drawImage(videoEl, visX, visY, visW, visH, 0, 0, pw, ph);
+                  const imgData = procCtx.getImageData(0, 0, pw, ph);
+                  res = vision.processFrame({
+                    buffer: imgData.data.buffer,
+                    w: pw,
+                    h: ph,
+                    dispW,
+                    dispH,
+                    roiRect: null,
+                    lockedId: latestDet ? latestDet.id : -1,
+                    tagSizeCm: st.tagSizeCm,
+                    manualOverride: st.manualSizeOverride,
+                    regSizes: regSizesCache,
+                    focalFactor: st.focalFactor,
+                    maxHamming: st.maxHamming,
+                    holdGraceMs: st.holdGraceMs,
+                    nowSec: nowMs * 0.001,
+                    need3DCube: st.visualMode === "cube"
+                  });
+                }
+
+                lastProcMs = performance.now() - t0;
+                visionRunCount++;
+
+                if (res.det && res.pose) {
+                  const wasUnlocked = !latestDet;
+                  frameFreshHit = true;
+                  latestDet = res.det;
+                  latestPose = res.pose;
+                  lastValidTime = nowMs;
+                  quadSmoother.updateTarget(res.det.id, res.det.corners, nowMs);
+                  if (quadSmoother.motionPx > 2.2 || wasUnlocked) lastMotionMs = nowMs;
+                  lastCalibSample = {
+                    pxW: res.pose.tagPixelsWidth,
+                    dispMax: Math.max(dispW, dispH),
+                    dispAspect: dispW / dispH,
+                    tagSizeCm: st.tagSizeCm
+                  };
+                  if (wasUnlocked && st.vibrateOnLock && navigator.vibrate) {
+                    try { navigator.vibrate(25); } catch (e) {}
+                  }
+                  if (res.det.id !== st.lastTrackedId) {
+                    st.lastTrackedId = res.det.id;
+                    st.manualSizeOverride = false;
+                    if (regSizesCache[String(res.det.id)]) {
+                      st.tagSizeCm = regSizesCache[String(res.det.id)];
+                      syncSizeUI();
+                    }
+                  }
+                } else if ((nowMs - lastValidTime) > st.holdGraceMs) {
+                  latestDet = null;
+                  latestPose = null;
+                  quadSmoother.reset();
+                }
+              } else {
+                frameFreshHit = Boolean(latestDet && (nowMs - lastValidTime) <= 220);
+              }
+            }
+
+            const isStale = Boolean(latestDet && !frameFreshHit && (nowMs - lastValidTime) > 220);
+            const smoothQuad = latestDet ? quadSmoother.step(nowMs) : null;
+            setTextDirty(DOM.statusSpeed, "statusSpeed", `${Math.round(fpsSmooth)}fps`);
+            const badgeText = latestDet ? (isStale ? "◐ ثبات مؤقت" : "● مقفل") : "○ بحث...";
+            setTextDirty(DOM.roiStatusBadge, "roiText", badgeText);
+            setClassToggleDirty(DOM.roiStatusBadge, "roiLocked", "locked", Boolean(latestDet && !isStale));
+            drawOverlay(mainCtx, dispW, dispH, latestDet, latestPose, smoothQuad);
+            updateTelemetry(latestDet, latestPose, isStale, nowMs, false);
+
+            if (loopRunning) rafId = requestAnimationFrame(tick);
+          } else {
+            // Simulator mode: demand-driven rendering (zero idle battery drain!)
+            const scale = Math.min(1, st.procMaxPx / Math.max(dispW, dispH));
+            const pw = Math.max(220, Math.round(dispW * scale));
+            const ph = Math.max(180, Math.round(dispH * scale));
+            if (procCanvas.width !== pw || procCanvas.height !== ph) {
+              procCanvas.width = pw;
+              procCanvas.height = ph;
+              st.simDirty = true;
+            }
+            if (st.simDirty) {
+              st.simDirty = false;
+              const t0 = performance.now();
+              renderSimulatorScene(procCtx, pw, ph);
+              const imgData = procCtx.getImageData(0, 0, pw, ph);
+              const res = vision.processFrame({
+                buffer: imgData.data.buffer,
+                w: pw,
+                h: ph,
+                dispW,
+                dispH,
+                roiRect: null,
+                lockedId: -1,
+                tagSizeCm: st.tagSizeCm,
+                manualOverride: st.manualSizeOverride,
+                regSizes: regSizesCache,
+                focalFactor: st.focalFactor,
+                maxHamming: st.maxHamming,
+                holdGraceMs: st.holdGraceMs,
+                nowSec: nowMs * 0.001,
+                need3DCube: st.visualMode === "cube"
+              });
+              lastProcMs = performance.now() - t0;
+              visionRunCount++;
+              latestDet = res.det;
+              latestPose = res.pose;
+              if (res.det && res.pose) {
+                lastValidTime = nowMs;
+                quadSmoother.updateTarget(res.det.id, res.det.corners, nowMs);
+                lastCalibSample = {
+                  pxW: res.pose.tagPixelsWidth,
+                  dispMax: Math.max(dispW, dispH),
+                  dispAspect: dispW / dispH,
+                  tagSizeCm: st.tagSizeCm
+                };
+              } else {
+                quadSmoother.reset();
+              }
+            }
+            mainCtx.drawImage(procCanvas, 0, 0, dispW, dispH);
+            setTextDirty(DOM.statusSpeed, "statusSpeed", `${lastProcMs.toFixed(1)}ms`);
+            setTextDirty(DOM.roiStatusBadge, "roiText", latestDet ? "● مقفل" : "○ بحث...");
+            setClassToggleDirty(DOM.roiStatusBadge, "roiLocked", "locked", Boolean(latestDet));
+            drawOverlay(mainCtx, dispW, dispH, latestDet, latestPose, latestDet ? latestDet.corners : null);
+            updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+            // Stop loop cleanly after simulator frame is rendered; restarts instantly on any user interaction
+            loopRunning = false;
+          }
+        }
+
+        function buildMiniTagSVG(id) {
+          const m6 = dict.getMatrix6(id);
+          let rects = `<rect x="0" y="0" width="8" height="8" fill="#ffffff"/>`;
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const isBlack = (r === 0 || r === 7 || c === 0 || c === 7) || (m6[r - 1][c - 1] === 0);
+              if (isBlack) rects += `<rect x="${c}" y="${r}" width="1.05" height="1.05" fill="#000000"/>`;
+            }
+          }
+          return `<svg viewBox="0 0 8 8" width="100%" height="100%" shape-rendering="crispEdges">${rects}</svg>`;
+        }
+
+        function buildA4SVGs() {
+          const st = SecureStore.state;
+          const sizeMm = st.printTagSizeCm * 10.0;
+          const quietMm = Number(st.printQuietMm) || 20.0;
+          const boxW = sizeMm + quietMm * 2, boxH = sizeMm + quietMm * 2 + 14;
+          const ox = Math.max(5, (210 - boxW) * 0.5), oy = 24.0;
+          const total = Math.max(1, Math.min(30, st.studioCount));
+          const maxId = dict.codes.length - 1;
+          const pages = [];
+          for (let p = 0; p < total; p++) {
+            const id = (st.studioStartId + p) % (maxId + 1);
+            const tx = ox + quietMm, ty = oy + quietMm, midX = tx + sizeMm * 0.5;
+            const reg = st.registry[String(id)];
+            const label = st.studioPrefix.trim() || (reg && reg.name ? reg.name : "");
+            const m6 = dict.getMatrix6(id);
+            const step = sizeMm / 8.0;
+            let inner = `<rect x="0" y="0" width="210" height="297" fill="#ffffff"/>`;
+            inner += `<rect x="${ox.toFixed(1)}" y="${oy}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width="0.3" stroke-dasharray="2.5,2.5"/>`;
+            inner += `<text x="${midX.toFixed(1)}" y="${ty - 7}" font-family="monospace" font-size="4.5" font-weight="bold" fill="#1e293b" text-anchor="middle">▲ TOP — اتجاه الأعلى</text>`;
+            for (let r = 0; r < 8; r++) {
+              for (let c = 0; c < 8; c++) {
+                const isBlack = (r === 0 || r === 7 || c === 0 || c === 7) || (m6[r - 1][c - 1] === 0);
+                if (!isBlack) continue;
+                inner += `<rect x="${(tx + c * step).toFixed(2)}" y="${(ty + r * step).toFixed(2)}" width="${(step + 0.03).toFixed(2)}" height="${(step + 0.03).toFixed(2)}" fill="#000000"/>`;
+              }
+            }
+            const info = `ID: ${String(id).padStart(3, "0")}  |  ${st.printTagSizeCm.toFixed(1)} cm (A4)${label ? "  |  " + Utils.escapeHTML(label) : ""}`;
+            inner += `<text x="${midX.toFixed(1)}" y="${(ty + sizeMm + quietMm + 8).toFixed(1)}" font-family="monospace" font-size="4.8" font-weight="bold" fill="#0f172a" text-anchor="middle">${info}</text>`;
+            inner += `<g transform="translate(20, 276)">
+              <line x1="0" y1="0" x2="100" y2="0" stroke="#000" stroke-width="0.7"/>
+              <line x1="0" y1="-3" x2="0" y2="3" stroke="#000" stroke-width="0.7"/>
+              <line x1="50" y1="-2" x2="50" y2="2" stroke="#000" stroke-width="0.5"/>
+              <line x1="100" y1="-3" x2="100" y2="3" stroke="#000" stroke-width="0.7"/>
+              <text x="0" y="6.5" font-family="monospace" font-size="3.4" fill="#334155">0 cm</text>
+              <text x="46" y="6.5" font-family="monospace" font-size="3.4" fill="#334155">5.0 cm</text>
+              <text x="92" y="6.5" font-family="monospace" font-size="3.4" fill="#334155">10.0 cm</text>
+              <text x="170" y="1" font-family="sans-serif" font-size="3.3" fill="#475569" text-anchor="end">تحقق بالمسطرة (100%) — صفحة ${p + 1}/${total}</text>
+            </g>`;
+            pages.push(`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">${inner}</svg>`);
+          }
+          return pages;
+        }
+
+        function syncSizeUI() {
+          const v = SecureStore.state.tagSizeCm.toFixed(1);
+          document.getElementById("quickSizeLabel").textContent = `${v} cm`;
+          document.getElementById("quickSizeInput").value = v;
+          document.getElementById("setDefaultTagSize").value = v;
+          document.getElementById("simSizeInline").textContent = v;
+          requestSimUpdate();
+        }
+
+        function prefillRegistryForm(targetId) {
+          const st = SecureStore.state;
+          const maxId = dict.codes.length - 1;
+          const safeId = Math.max(0, Math.min(maxId, targetId));
+          document.getElementById("regTagId").value = safeId;
+          const existing = st.registry[String(safeId)];
+          if (existing) {
+            document.getElementById("regTagSize").value = Number(existing.sizeCm).toFixed(1);
+            document.getElementById("regTagName").value = existing.name || "";
+          } else {
+            document.getElementById("regTagSize").value = st.tagSizeCm.toFixed(1);
+            document.getElementById("regTagName").value = "";
+          }
+        }
+
+        function syncAllUI() {
+          const st = SecureStore.state;
+          rebuildRegSizesCache();
+          const isIvory = st.uiTheme === "ivory";
+          if (isIvory) document.documentElement.setAttribute("data-theme", "ivory");
+          else document.documentElement.removeAttribute("data-theme");
+          const metaTheme = document.getElementById("metaThemeColor");
+          if (metaTheme) metaTheme.setAttribute("content", isIvory ? "#F6F2EA" : "#111214");
+          document.getElementById("btnThemeToggle").innerHTML = isIvory ? Icons.moon : Icons.sun;
+
+          document.querySelectorAll(".mode-tab").forEach(t => {
+            t.classList.toggle("active", t.dataset.vmode === st.visualMode);
+          });
+          const hudCalibBtn = document.getElementById("btnToggleHudCalibMode");
+          hudCalibBtn.classList.toggle("visible", st.cameraActive && st.showHudCalibBtn);
+
+          document.getElementById("setPowerMode").value = st.powerMode;
+          document.getElementById("chkRoiTracking").checked = st.roiTracking;
+          document.getElementById("setProcRes").value = String(st.procMaxPx);
+          document.getElementById("setSmoothPreset").value = st.smoothPreset;
+          document.getElementById("setMaxHamming").value = String(st.maxHamming);
+          document.getElementById("setHoldGraceMs").value = String(st.holdGraceMs);
+          document.getElementById("setFocalManual").value = st.focalFactor.toFixed(4);
+          document.getElementById("chkShowHudCalib").checked = st.showHudCalibBtn;
+          document.getElementById("setThemeSelect").value = st.uiTheme;
+          document.getElementById("setDefaultVisualMode").value = st.visualMode;
+          document.getElementById("setDefaultSheetOpen").value = st.defaultSheetOpen ? "expanded" : "collapsed";
+          document.getElementById("chkKeepAwake").checked = st.keepScreenAwake;
+          document.getElementById("chkVibrateOnLock").checked = st.vibrateOnLock;
+          document.getElementById("setPrintSizeCm").value = st.printTagSizeCm.toFixed(1);
+          document.getElementById("setPrintQuietMm").value = String(st.printQuietMm);
+
+          vision.setSmoothingPreset(st.smoothPreset);
+          syncSizeUI();
+
+          document.getElementById("simIdDisplay").textContent = `ID ${st.simId}`;
+          document.getElementById("focalFactorVal").textContent = st.focalFactor.toFixed(4);
+          document.getElementById("calibStatusBadge").textContent = st.isCalibrated ? "(معاير)" : "(افتراضي)";
+          document.getElementById("calibStatusBadge").style.color = st.isCalibrated ? "var(--emerald-bright)" : "var(--amber)";
+
+          const currAspect = (DOM.viewportWrap.clientWidth > 0 && DOM.viewportWrap.clientHeight > 0)
+            ? (DOM.viewportWrap.clientWidth / DOM.viewportWrap.clientHeight)
+            : null;
+          const aspectMismatch = Boolean(st.isCalibrated && st.calibAspect && currAspect && Math.abs(currAspect - st.calibAspect) > 0.08);
+          document.getElementById("calibAspectWarn").classList.toggle("show", aspectMismatch);
+
+          const maxId = dict.codes.length - 1;
+          document.getElementById("dictCountBadge").textContent = dict.isCustom ? `${dict.codes.length} كود مستورد` : `${dict.codes.length} كود مدمج`;
+          document.getElementById("hammingBadge").textContent = `>= ${dict.cachedMinHamming}`;
+          document.getElementById("regIdRangeLabel").textContent = `رقم التاج (ID 0 - ${maxId})`;
+          document.getElementById("studioStartIdLbl").textContent = `يبدأ من رقم ID (0 - ${maxId})`;
+          document.getElementById("studioTitleHeader").textContent = `استوديو طباعة A4 بمقياس (${st.printTagSizeCm.toFixed(1)} cm)`;
+          document.getElementById("storageModeStatus").textContent = SecureStore.hasIDB() ? "IndexedDB + LS ✔" : "LocalStorage ✔";
+          const powerLbl = st.powerMode === "performance" ? "أداء أقصى" : (st.powerMode === "saver" ? "توفير طاقة" : "متوازن");
+          document.getElementById("storageHealthText").textContent = `التاجات المحفوظة: ${Object.keys(st.registry).length} | الطاقة: ${powerLbl} | المعايرة: ${st.isCalibrated ? "محفوظة" : "افتراضية"}`;
+
+          const listEl = document.getElementById("registryList");
+          const keys = Object.keys(st.registry).sort((a, b) => Number(a) - Number(b));
+          listEl.innerHTML = keys.length === 0
+            ? `<div style="font-size:12px; color:var(--text-dim); text-align:center; padding:10px;">لا توجد تاجات محفوظة بعد.</div>`
+            : keys.map(k => {
+                const it = st.registry[k];
+                const idNum = Number(k);
+                return `<div class="reg-item">
+                  <div class="reg-info" data-edit="${k}">
+                    <div class="reg-thumb">${buildMiniTagSVG(idNum)}</div>
+                    <div style="min-width:0;">
+                      <span class="reg-badge mono">ID #${k.padStart(3, "0")} — ${Number(it.sizeCm).toFixed(1)} cm</span>
+                      <div style="font-size:11.5px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${Utils.escapeHTML(it.name || "بدون اسم")}</div>
+                    </div>
+                  </div>
+                  <button class="btn btn-danger" style="padding:5px 9px; min-height:30px; font-size:11px;" data-del="${k}" type="button">حذف</button>
+                </div>`;
+              }).join("");
+
+          listEl.querySelectorAll("[data-edit]").forEach(row => {
+            row.addEventListener("click", () => {
+              prefillRegistryForm(Number(row.dataset.edit));
+              document.getElementById("regTagName").focus();
+              toast(`تم تحميل بيانات ID #${row.dataset.edit} للتعديل`);
+            });
+          });
+          listEl.querySelectorAll("[data-del]").forEach(b => {
+            b.addEventListener("click", () => {
+              delete st.registry[b.dataset.del];
+              SecureStore.save();
+              syncAllUI();
+            });
+          });
+
+          const pages = buildA4SVGs();
+          document.getElementById("studioPagesCount").textContent = `${pages.length} صفحة`;
+          document.getElementById("a4PreviewContainer").innerHTML = pages.map(s => `<div class="a4-sheet">${s}</div>`).join("");
+        }
+
+        function runCalibration() {
+          const st = SecureStore.state;
+          if (!lastCalibSample || lastCalibSample.pxW <= 0) {
+            toast("وجّه الكاميرا نحو التاج أولاً");
+            return;
+          }
+          const newFactor = (lastCalibSample.pxW * 1.0) / ((lastCalibSample.tagSizeCm / 100.0) * lastCalibSample.dispMax);
+          if (newFactor < 0.45 || newFactor > 2.8) {
+            toast("المسافة غير مطابقة لـ 1.00m");
+            return;
+          }
+          st.focalFactor = newFactor;
+          st.isCalibrated = true;
+          st.calibAspect = lastCalibSample.dispAspect ? Number(lastCalibSample.dispAspect.toFixed(4)) : null;
+          st.hudCalibUnlocked = false;
+          document.getElementById("btnToggleHudCalibMode").classList.remove("active");
+          SecureStore.save();
+          syncAllUI();
+          toast(`✔ تمت المعايرة (${newFactor.toFixed(4)})`);
+        }
+
+        function bindEvents() {
+          document.getElementById("btnThemeToggle").addEventListener("click", () => {
+            const st = SecureStore.state;
+            st.uiTheme = st.uiTheme === "ivory" ? "charcoal" : "ivory";
+            SecureStore.save();
+            syncAllUI();
+            requestSimUpdate();
+          });
+
+          document.querySelectorAll(".nav-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const nav = btn.dataset.nav;
+              const st = SecureStore.state;
+              st.activeNav = nav;
+              document.getElementById("quickSizePopover").classList.remove("show");
+              document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+              document.getElementById(`view-${nav}`).classList.add("active");
+              document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.nav === nav));
+
+              if (nav === "tracker") {
+                syncWakeLock();
+                if (st.cameraActive) startLoop();
+                else requestSimUpdate();
+              } else {
+                // Radically stop all vision/render loops when leaving Tracker tab
+                stopLoop();
+                syncWakeLock();
+                if (nav === "registry") {
+                  const targetId = latestDet ? latestDet.id : (st.lastTrackedId >= 0 ? st.lastTrackedId : st.simId);
+                  prefillRegistryForm(targetId);
+                }
+                syncAllUI();
+              }
+            });
+          });
+
+          document.getElementById("btnToggleCamera").addEventListener("click", async () => {
+            const st = SecureStore.state;
+            const alertEl = document.getElementById("cameraAlert");
+            alertEl.classList.remove("show");
+            if (st.cameraActive) {
+              stopLoop();
+              stopCamera();
+              st.cameraActive = false;
+              st.torchOn = false;
+              latestDet = null;
+              latestPose = null;
+              vision.reset();
+              syncWakeLock();
+              document.getElementById("btnToggleCamera").className = "btn btn-cam btn-emerald-solid";
+              document.getElementById("camBtnIcon").innerHTML = Icons.camera;
+              document.getElementById("camBtnLabel").textContent = "تشغيل الكاميرا";
+              document.getElementById("btnTorch").style.display = "none";
+              document.getElementById("btnTorch").classList.remove("btn-emerald");
+              document.getElementById("simControlsCard").style.display = "flex";
+              document.getElementById("btnToggleHudCalibMode").classList.remove("visible");
+              requestSimUpdate();
+            } else {
+              const res = await startCamera();
+              if (res.ok) {
+                st.cameraActive = true;
+                latestDet = null;
+                latestPose = null;
+                lastValidTime = 0;
+                lastVisionRunMs = 0;
+                lastMotionMs = performance.now();
+                vision.reset();
+                quadSmoother.reset();
+                setSheetExpanded(st.defaultSheetOpen);
+                syncWakeLock();
+                document.getElementById("btnToggleCamera").className = "btn btn-cam btn-stop-solid";
+                document.getElementById("camBtnIcon").innerHTML = Icons.stop;
+                document.getElementById("camBtnLabel").textContent = "إيقاف";
+                document.getElementById("simControlsCard").style.display = "none";
+                document.getElementById("btnToggleHudCalibMode").classList.toggle("visible", st.showHudCalibBtn);
+                document.getElementById("btnTorch").style.display = res.hasTorch ? "inline-flex" : "none";
+                startLoop();
+              } else {
+                alertEl.innerHTML = res.msg;
+                alertEl.classList.add("show");
+              }
+            }
+          });
+
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+              stopLoop();
+              syncWakeLock();
+            } else {
+              syncWakeLock();
+              if (SecureStore.state.activeNav === "tracker") {
+                if (SecureStore.state.cameraActive) startLoop();
+                else requestSimUpdate();
+              }
+            }
+          });
+
+          const releaseAllResources = () => {
+            stopLoop();
+            stopCamera();
+            if (wakeLockSentinel) {
+              try { wakeLockSentinel.release(); } catch (e) {}
+              wakeLockSentinel = null;
+            }
+          };
+          window.addEventListener("pagehide", releaseAllResources);
+          window.addEventListener("beforeunload", releaseAllResources);
+          window.addEventListener("resize", () => {
+            if (SecureStore.state.activeNav === "tracker" && !SecureStore.state.cameraActive) {
+              requestSimUpdate();
+            }
+          });
+
+          document.getElementById("btnTorch").addEventListener("click", async () => {
+            if (!videoTrack) return;
+            const st = SecureStore.state;
+            try {
+              await videoTrack.applyConstraints({ advanced: [{ torch: !st.torchOn }] });
+              st.torchOn = !st.torchOn;
+              document.getElementById("btnTorch").classList.toggle("btn-emerald", st.torchOn);
+            } catch (e) {}
+          });
+
+          document.querySelectorAll(".mode-tab").forEach(tab => {
+            tab.addEventListener("click", () => {
+              SecureStore.state.visualMode = tab.dataset.vmode;
+              SecureStore.save();
+              syncAllUI();
+              requestSimUpdate();
+            });
+          });
+
+          document.getElementById("btnQuickSize").addEventListener("click", () => {
+            document.getElementById("quickSizePopover").classList.toggle("show");
+          });
+          document.getElementById("btnCloseQuickSize").addEventListener("click", () => {
+            document.getElementById("quickSizePopover").classList.remove("show");
+          });
+          document.getElementById("btnQuickSet16").addEventListener("click", () => {
+            document.getElementById("quickSizeInput").value = "16.0";
+          });
+          document.getElementById("btnApplyQuickSize").addEventListener("click", () => {
+            const st = SecureStore.state;
+            const val = Math.max(1, Math.min(200, Utils.parseFloatSafe(document.getElementById("quickSizeInput").value, 16.0)));
+            st.tagSizeCm = val;
+            st.manualSizeOverride = true;
+            const targetId = latestDet ? latestDet.id : (st.lastTrackedId >= 0 ? st.lastTrackedId : st.simId);
+            if (document.getElementById("chkSaveQuickToReg").checked && targetId >= 0) {
+              const prev = st.registry[String(targetId)];
+              st.registry[String(targetId)] = { sizeCm: val, name: prev ? prev.name : "" };
+            }
+            SecureStore.save();
+            syncAllUI();
+            document.getElementById("quickSizePopover").classList.remove("show");
+            toast(`✔ المقاس المعتمد: ${val.toFixed(1)} cm`);
+          });
+
+          document.getElementById("btnToggleSheet").addEventListener("click", () => {
+            setSheetExpanded(!SecureStore.state.sheetExpanded);
+            updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+          });
+
+          const sheetEl = document.getElementById("telemetrySheet");
+          let sheetStartY = null;
+          sheetEl.addEventListener("pointerdown", e => {
+            if (e.target.closest("button")) return;
+            sheetStartY = e.clientY;
+          });
+          sheetEl.addEventListener("pointerup", e => {
+            if (sheetStartY === null) return;
+            const dy = e.clientY - sheetStartY;
+            sheetStartY = null;
+            if (Math.abs(dy) > 18) {
+              setSheetExpanded(dy < 0);
+              updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+            } else if (e.target.closest("#sheetDragHandle")) {
+              setSheetExpanded(!SecureStore.state.sheetExpanded);
+              updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+            }
+          });
+
+          document.getElementById("btnHoldReading").addEventListener("click", () => {
+            const st = SecureStore.state;
+            const btn = document.getElementById("btnHoldReading");
+            const sheet = document.getElementById("telemetrySheet");
+            if (!st.isHeld) {
+              if (!latestDet || !latestPose) { toast("لا توجد قراءة لتثبيتها"); return; }
+              st.isHeld = true;
+              st.heldSnapshot = { det: latestDet, pose: latestPose };
+              btn.className = "btn sheet-btn btn-emerald sheet-expanded-only";
+              btn.innerHTML = `${Icons.play}<span>استئناف</span>`;
+              sheet.classList.add("held");
+            } else {
+              st.isHeld = false;
+              st.heldSnapshot = null;
+              btn.className = "btn sheet-btn sheet-expanded-only";
+              btn.innerHTML = `${Icons.pause}<span>تثبيت</span>`;
+              sheet.classList.remove("held");
+              updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+            }
+          });
+
+          document.getElementById("btnCopyReading").addEventListener("click", async () => {
+            const st = SecureStore.state;
+            const d = st.isHeld && st.heldSnapshot ? st.heldSnapshot.det : latestDet;
+            const p = st.isHeld && st.heldSnapshot ? st.heldSnapshot.pose : latestPose;
+            if (!d || !p) { toast("لا توجد قراءة لنسخها"); return; }
+            const txt = `AprilTag ID #${d.id} | Dist: ${p.distanceM.toFixed(2)}m (${Math.round(p.distanceCm)}cm) | X:${p.xCm.toFixed(1)} Y:${p.yCm.toFixed(1)} Z:${p.zCm.toFixed(1)} | Pitch:${p.pitch.toFixed(1)}° Yaw:${p.yaw.toFixed(1)}° Roll:${p.roll.toFixed(1)}°`;
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(txt);
+              } else {
+                const ta = document.createElement("textarea");
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+              }
+              toast("✔ تم نسخ القراءة");
+            } catch (e) {}
+          });
+
+          const updateSim = () => {
+            const st = SecureStore.state;
+            const maxId = dict.codes.length - 1;
+            st.simId = ((st.simId % (maxId + 1)) + (maxId + 1)) % (maxId + 1);
+            document.getElementById("simIdDisplay").textContent = `ID ${st.simId}`;
+            document.getElementById("simDistLbl").textContent = `${st.simDistM.toFixed(2)} m`;
+            document.getElementById("simRollLbl").textContent = `${st.simRollDeg}°`;
+            document.getElementById("simRollSlider").value = st.simRollDeg;
+            requestSimUpdate();
+          };
+          document.getElementById("btnSimIdPrev").addEventListener("click", () => { SecureStore.state.simId--; updateSim(); });
+          document.getElementById("btnSimIdNext").addEventListener("click", () => { SecureStore.state.simId++; updateSim(); });
+          document.getElementById("btnRotate90").addEventListener("click", () => {
+            let r = SecureStore.state.simRollDeg + 90;
+            if (r > 180) r -= 360;
+            SecureStore.state.simRollDeg = r;
+            updateSim();
+          });
+          document.getElementById("btnResetView").addEventListener("click", () => {
+            const st = SecureStore.state;
+            st.simRollDeg = 0; st.simPitchDeg = -6; st.simYawDeg = 10; st.simDistM = 1.40;
+            document.getElementById("simDistSlider").value = "1.40";
+            updateSim();
+          });
+          document.getElementById("simDistSlider").addEventListener("input", e => {
+            SecureStore.state.simDistM = Utils.parseFloatSafe(e.target.value, 1.4);
+            updateSim();
+          });
+          document.getElementById("simRollSlider").addEventListener("input", e => {
+            SecureStore.state.simRollDeg = Utils.parseIntSafe(e.target.value, 0);
+            updateSim();
+          });
+
+          let dragging = false, lx = 0, ly = 0;
+          mainCanvas.addEventListener("pointerdown", e => {
+            if (!SecureStore.state.cameraActive) { dragging = true; lx = e.clientX; ly = e.clientY; }
+          });
+          window.addEventListener("pointermove", e => {
+            if (!dragging || SecureStore.state.cameraActive) return;
+            const st = SecureStore.state;
+            st.simYawDeg = Math.max(-55, Math.min(55, st.simYawDeg + (e.clientX - lx) * 0.35));
+            st.simPitchDeg = Math.max(-55, Math.min(55, st.simPitchDeg - (e.clientY - ly) * 0.35));
+            lx = e.clientX; ly = e.clientY;
+            requestSimUpdate();
+          });
+          window.addEventListener("pointerup", () => { dragging = false; });
+
+          // Unified Settings Hub
+          document.getElementById("setPowerMode").addEventListener("change", e => {
+            SecureStore.state.powerMode = e.target.value;
+            SecureStore.save();
+            syncAllUI();
+            const lbl = e.target.value === "performance" ? "أداء أقصى" : (e.target.value === "saver" ? "توفير طاقة" : "متوازن");
+            toast(`✔ وضع الطاقة: ${lbl}`);
+          });
+          document.getElementById("setDefaultTagSize").addEventListener("change", e => {
+            const val = Math.max(1, Math.min(200, Utils.parseFloatSafe(e.target.value, 16.0)));
+            SecureStore.state.tagSizeCm = val;
+            SecureStore.save();
+            syncAllUI();
+            toast(`✔ المقاس الافتراضي: ${val.toFixed(1)} cm`);
+          });
+          document.getElementById("chkRoiTracking").addEventListener("change", e => {
+            SecureStore.state.roiTracking = e.target.checked;
+            SecureStore.save();
+            syncAllUI();
+          });
+          document.getElementById("setProcRes").addEventListener("change", e => {
+            SecureStore.state.procMaxPx = Utils.parseIntSafe(e.target.value, 440);
+            SecureStore.save();
+            syncAllUI();
+            toast(`✔ دقة البحث: ${SecureStore.state.procMaxPx}px`);
+          });
+          document.getElementById("setSmoothPreset").addEventListener("change", e => {
+            SecureStore.state.smoothPreset = e.target.value;
+            vision.setSmoothingPreset(SecureStore.state.smoothPreset);
+            SecureStore.save();
+            toast("✔ تم تحديث سرعة الاستجابة");
+          });
+          document.getElementById("setMaxHamming").addEventListener("change", e => {
+            SecureStore.state.maxHamming = Utils.parseIntSafe(e.target.value, 2);
+            SecureStore.save();
+            toast(`✔ تصحيح الأخطاء: ${SecureStore.state.maxHamming} بت`);
+          });
+          document.getElementById("setHoldGraceMs").addEventListener("change", e => {
+            SecureStore.state.holdGraceMs = Utils.parseIntSafe(e.target.value, 950);
+            SecureStore.save();
+            toast(`✔ مهلة ثبات الرقم: ${SecureStore.state.holdGraceMs} ms`);
+          });
+          document.getElementById("btnApplyFocalManual").addEventListener("click", () => {
+            const val = Math.max(0.5, Math.min(2.5, Utils.parseFloatSafe(document.getElementById("setFocalManual").value, 1.05)));
+            SecureStore.state.focalFactor = val;
+            SecureStore.state.isCalibrated = true;
+            SecureStore.state.calibAspect = null;
+            SecureStore.save();
+            syncAllUI();
+            toast(`✔ معامل العدسة: ${val.toFixed(4)}`);
+          });
+          document.getElementById("chkShowHudCalib").addEventListener("change", e => {
+            SecureStore.state.showHudCalibBtn = e.target.checked;
+            if (!e.target.checked) SecureStore.state.hudCalibUnlocked = false;
+            SecureStore.save();
+            syncAllUI();
+          });
+          document.getElementById("setThemeSelect").addEventListener("change", e => {
+            SecureStore.state.uiTheme = e.target.value;
+            SecureStore.save();
+            syncAllUI();
+          });
+          document.getElementById("setDefaultVisualMode").addEventListener("change", e => {
+            SecureStore.state.visualMode = e.target.value;
+            SecureStore.save();
+            syncAllUI();
+          });
+          document.getElementById("setDefaultSheetOpen").addEventListener("change", e => {
+            const isOpen = e.target.value === "expanded";
+            SecureStore.state.defaultSheetOpen = isOpen;
+            setSheetExpanded(isOpen);
+            SecureStore.save();
+          });
+          document.getElementById("chkKeepAwake").addEventListener("change", e => {
+            SecureStore.state.keepScreenAwake = e.target.checked;
+            SecureStore.save();
+            syncWakeLock();
+          });
+          document.getElementById("chkVibrateOnLock").addEventListener("change", e => {
+            SecureStore.state.vibrateOnLock = e.target.checked;
+            SecureStore.save();
+          });
+          document.getElementById("setPrintSizeCm").addEventListener("change", e => {
+            const val = Math.max(4, Math.min(18, Utils.parseFloatSafe(e.target.value, 16.0)));
+            SecureStore.state.printTagSizeCm = val;
+            SecureStore.save();
+            syncAllUI();
+            toast(`✔ مقاس الطباعة: ${val.toFixed(1)} cm`);
+          });
+          document.getElementById("setPrintQuietMm").addEventListener("change", e => {
+            SecureStore.state.printQuietMm = Utils.parseIntSafe(e.target.value, 20);
+            SecureStore.save();
+            syncAllUI();
+          });
+          document.getElementById("btnToggleHudCalibMode").addEventListener("click", () => {
+            const st = SecureStore.state;
+            st.hudCalibUnlocked = !st.hudCalibUnlocked;
+            document.getElementById("btnToggleHudCalibMode").classList.toggle("active", st.hudCalibUnlocked);
+          });
+          document.getElementById("btnHudCalibrate").addEventListener("click", runCalibration);
+          document.getElementById("btnResetCalib").addEventListener("click", () => {
+            SecureStore.state.focalFactor = 1.05;
+            SecureStore.state.isCalibrated = false;
+            SecureStore.state.calibAspect = null;
+            SecureStore.save();
+            syncAllUI();
+            toast("تمت استعادة المعامل الافتراضي (1.0500)");
+          });
+
+          document.getElementById("btnSelfTest").addEventListener("click", () => {
+            const box = document.getElementById("selfTestResult");
+            box.style.display = "block";
+            const testId = SecureStore.state.simId;
+            const m10 = dict.getMatrix10x10(testId);
+            const tc = document.createElement("canvas");
+            tc.width = 240; tc.height = 240;
+            const tctx = tc.getContext("2d", { willReadFrequently: true });
+            const out = [`اختبار الزوايا للتاج ID #${testId}:`];
+            let totalMs = 0;
+            for (const deg of [0, 45, 90, 180, 270]) {
+              tctx.fillStyle = "#ffffff";
+              tctx.fillRect(0, 0, 240, 240);
+              tctx.save();
+              tctx.translate(120, 120);
+              tctx.rotate((deg * Math.PI) / 180);
+              for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                  tctx.fillStyle = m10[r][c] === 0 ? "#000000" : "#ffffff";
+                  tctx.fillRect(-70 + c * 14, -70 + r * 14, 14, 14);
+                }
+              }
+              tctx.restore();
+              const img = tctx.getImageData(0, 0, 240, 240);
+              const t0 = performance.now();
+              const res = vision.processFrame({
+                buffer: img.data.buffer, w: 240, h: 240, dispW: 240, dispH: 240, roiRect: null,
+                lockedId: -1, tagSizeCm: 16.0, manualOverride: true, regSizes: {}, focalFactor: 1.05,
+                maxHamming: SecureStore.state.maxHamming, holdGraceMs: 950, nowSec: deg * 1.5, need3DCube: false
+              });
+              const dt = performance.now() - t0;
+              totalMs += dt;
+              if (res.det && res.det.id === testId && res.pose) {
+                const expectedRoll = Utils.wrapAngle180(deg);
+                const errDeg = Math.abs(Utils.wrapAngle180(res.pose.roll - expectedRoll));
+                out.push(errDeg <= 10
+                  ? `✔ زاوية ${deg}° -> ID #${res.det.id} | Roll: ${res.pose.roll.toFixed(1)}° (${dt.toFixed(1)}ms)`
+                  : `⚠ زاوية ${deg}° -> ID صحيح لكن انحراف Roll: ${res.pose.roll.toFixed(1)}°`);
+              } else {
+                out.push(`✘ زاوية ${deg}° -> فشل`);
+              }
+            }
+            out.push(`متوسط زمن الإطار: ${(totalMs / 5).toFixed(2)} ms`);
+            box.innerHTML = out.map(l => Utils.escapeHTML(l)).join("<br>");
+          });
+
+          document.getElementById("btnImportDict").addEventListener("click", () => {
+            const res = dict.importFromText(document.getElementById("dictImportInput").value);
+            const msg = document.getElementById("dictImportMsg");
+            msg.style.display = "block";
+            msg.style.color = res.ok ? "var(--emerald-bright)" : "var(--red)";
+            msg.textContent = res.msg;
+            if (res.ok) {
+              vision.setDictionary(dict.exportHexArray());
+              syncAllUI();
+              requestSimUpdate();
+            }
+          });
+          document.getElementById("btnResetDict").addEventListener("click", () => {
+            dict.resetDefault();
+            vision.setDictionary(dict.exportHexArray());
+            syncAllUI();
+            requestSimUpdate();
+          });
+
+          document.getElementById("btnExportBackup").addEventListener("click", () => {
+            const blob = new Blob([SecureStore.exportJSON(dict.exportHexArray())], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `apriltag-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast("✔ تم تصدير النسخة الاحتياطية");
+          });
+          document.getElementById("btnImportBackupTrigger").addEventListener("click", () => {
+            document.getElementById("inputRestoreFile").click();
+          });
+          document.getElementById("inputRestoreFile").addEventListener("change", e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+              try {
+                const res = SecureStore.importJSON(JSON.parse(String(ev.target.result || "{}")), dict);
+                vision.setDictionary(dict.exportHexArray());
+                const msg = document.getElementById("backupStatusMsg");
+                msg.style.display = "block";
+                msg.style.color = res.ok ? "var(--emerald-bright)" : "var(--red)";
+                msg.textContent = res.msg;
+                syncAllUI();
+                requestSimUpdate();
+              } catch (err) {
+                const msg = document.getElementById("backupStatusMsg");
+                msg.style.display = "block";
+                msg.style.color = "var(--red)";
+                msg.textContent = "✘ تعذر قراءة ملف JSON.";
+              }
+            };
+            reader.readAsText(file);
+            e.target.value = "";
+          });
+
+          const confirmModal = document.getElementById("confirmModal");
+          document.getElementById("btnFactoryReset").addEventListener("click", () => {
+            confirmModal.classList.add("show");
+          });
+          document.getElementById("btnCancelResetModal").addEventListener("click", () => {
+            confirmModal.classList.remove("show");
+          });
+          confirmModal.addEventListener("click", e => {
+            if (e.target === confirmModal) confirmModal.classList.remove("show");
+          });
+          document.getElementById("btnConfirmResetModal").addEventListener("click", () => {
+            confirmModal.classList.remove("show");
+            SecureStore.factoryReset();
+            dict.resetDefault();
+            vision.setDictionary(dict.exportHexArray());
+            vision.reset();
+            quadSmoother.reset();
+            setSheetExpanded(false);
+            syncAllUI();
+            requestSimUpdate();
+            toast("✔ تمت استعادة إعدادات المصنع");
+          });
+
+          document.getElementById("regTagId").addEventListener("input", e => {
+            const id = Utils.parseIntSafe(e.target.value, -1);
+            if (id >= 0 && SecureStore.state.registry[String(id)]) {
+              const ex = SecureStore.state.registry[String(id)];
+              document.getElementById("regTagSize").value = Number(ex.sizeCm).toFixed(1);
+              document.getElementById("regTagName").value = ex.name || "";
+            }
+          });
+          document.getElementById("btnSaveReg").addEventListener("click", () => {
+            const st = SecureStore.state;
+            const maxId = dict.codes.length - 1;
+            const id = Math.max(0, Math.min(maxId, Utils.parseIntSafe(document.getElementById("regTagId").value, 0)));
+            const sizeCm = Math.max(1, Math.min(200, Utils.parseFloatSafe(document.getElementById("regTagSize").value, 16.0)));
+            const name = String(document.getElementById("regTagName").value || "").trim().slice(0, 40);
+            st.registry[String(id)] = { sizeCm, name };
+            if (st.lastTrackedId === id || (latestDet && latestDet.id === id)) {
+              st.tagSizeCm = sizeCm;
+              st.manualSizeOverride = false;
+            }
+            SecureStore.save();
+            syncAllUI();
+            toast(`✔ تم حفظ ID #${id}`);
+          });
+
+          document.getElementById("studioStartId").addEventListener("input", e => {
+            SecureStore.state.studioStartId = Math.max(0, Utils.parseIntSafe(e.target.value, 0));
+            syncAllUI();
+          });
+          document.getElementById("studioCount").addEventListener("input", e => {
+            SecureStore.state.studioCount = Math.max(1, Math.min(30, Utils.parseIntSafe(e.target.value, 1)));
+            syncAllUI();
+          });
+          document.getElementById("studioPrefix").addEventListener("input", e => {
+            SecureStore.state.studioPrefix = e.target.value || "";
+            syncAllUI();
+          });
+          document.getElementById("btnPrintA4").addEventListener("click", () => {
+            document.getElementById("printMount").innerHTML = buildA4SVGs().map(s => `<div class="print-page">${s}</div>`).join("");
+            window.print();
+          });
+          document.getElementById("btnDownloadA4Html").addEventListener("click", () => {
+            const pages = buildA4SVGs();
+            const html = `<!DOCTYPE html><html lang="ar"><head><meta charset="UTF-8"><title>AprilTag A4 ${SecureStore.state.printTagSizeCm.toFixed(1)}cm</title><style>@page{size:A4 portrait;margin:0;}body{margin:0;}.page{width:210mm;height:297mm;page-break-after:always;}</style></head><body>${pages.map(s => `<div class="page">${s}</div>`).join("")}<script>window.onload=function(){window.print();};<\/script></body></html>`;
+            const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `apriltag_A4_id_${SecureStore.state.studioStartId}.html`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast("✔ تم حفظ ملف الطباعة A4");
+          });
+        }
+
+        async function init() {
+          await SecureStore.initDB();
+          await SecureStore.hydrate();
+          vision.setDictionary(dict.exportHexArray());
+          bindEvents();
+          setSheetExpanded(SecureStore.state.defaultSheetOpen);
+          syncAllUI();
+          requestSimUpdate();
+        }
+
+        // Safe PWA Service Worker registration with non-blocking update banner
+        function registerServiceWorker() {
+          if (!("serviceWorker" in navigator)) return;
+          if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return;
+          let waitingWorker = null;
+          let refreshing = false;
+          const banner = document.getElementById("updateBanner");
+          const btnApply = document.getElementById("btnApplyUpdate");
+          const btnDismiss = document.getElementById("btnDismissUpdate");
+
+          const showUpdate = (worker) => {
+            waitingWorker = worker;
+            if (banner) banner.classList.add("show");
+          };
+          if (btnApply) {
+            btnApply.addEventListener("click", () => {
+              if (waitingWorker) waitingWorker.postMessage({ type: "SKIP_WAITING" });
+            });
+          }
+          if (btnDismiss) {
+            btnDismiss.addEventListener("click", () => {
+              if (banner) banner.classList.remove("show");
+            });
+          }
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+          });
+          navigator.serviceWorker.register("./sw.js").then((reg) => {
+            if (reg.waiting) showUpdate(reg.waiting);
+            reg.addEventListener("updatefound", () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener("statechange", () => {
+                if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                  showUpdate(nw);
+                }
+              });
+            });
+          }).catch(() => {});
+        }
+        registerServiceWorker();
+
+        return { init };
+      })();
+
+      App.init();
+    })();
+  </script>
+</body>
+</html>
