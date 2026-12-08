@@ -71,6 +71,11 @@
       height: 100%;
       width: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+    }
+    .topbar, .bottom-nav, .btn, .size-chip, .mode-tab, .nav-btn, .hud-badge {
+      user-select: none;
+      -webkit-user-select: none;
     }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -570,6 +575,23 @@
       box-shadow: var(--shadow-float);
     }
     .hud-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hud-toast.interactive {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .toast-undo-btn {
+      background: var(--emerald);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+    }
     .update-banner {
       display: none;
       position: fixed;
@@ -909,6 +931,12 @@
       select.compact-ctrl, input.compact-ctrl { min-width: 118px; max-width: 152px; font-size: 11px; padding: 6px 6px; }
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
     /* Print Mount */
     #printMount { display: none; }
     @media print {
@@ -966,7 +994,7 @@
       </button>
     </div>
     <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <input id="quickSizeInput" type="number" step="0.1" min="1" max="200" value="16.0" class="mono" />
+      <input id="quickSizeInput" type="number" inputmode="decimal" step="0.1" min="1" max="200" value="16.0" class="mono" />
       <button id="btnQuickSet16" class="btn" type="button">16.0</button>
     </div>
     <label style="display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-muted); margin-bottom:12px;">
@@ -1112,7 +1140,7 @@
           <span class="setting-name">المقاس الافتراضي للتاج (cm)</span>
           <span class="setting-desc">طول المربع الأسود الخارجي لأي تاج غير مسجل</span>
         </div>
-        <input id="setDefaultTagSize" type="number" step="0.1" min="1" max="200" value="16.0" class="mono compact-ctrl" />
+        <input id="setDefaultTagSize" type="number" inputmode="decimal" step="0.1" min="1" max="200" value="16.0" class="mono compact-ctrl" />
       </div>
       <div class="setting-row">
         <div class="setting-info">
@@ -1197,7 +1225,7 @@
           <span class="setting-desc">ضبط دقيق بين 0.5000 و 2.5000</span>
         </div>
         <div style="display:flex; gap:5px; align-items:center;">
-          <input id="setFocalManual" type="number" step="0.005" min="0.5" max="2.5" value="1.0500" class="mono" style="width:86px; padding:6px 7px;" />
+          <input id="setFocalManual" type="number" inputmode="decimal" step="0.005" min="0.5" max="2.5" value="1.0500" class="mono" style="width:86px; padding:6px 7px;" />
           <button id="btnApplyFocalManual" class="btn btn-emerald" style="padding:6px 10px;" type="button">تطبيق</button>
         </div>
       </div>
@@ -1288,7 +1316,7 @@
           <span class="setting-name">مقاس الطباعة الفيزيائي (cm)</span>
           <span class="setting-desc">طول المربع الأسود على ورقة A4 (الافتراضي 16.0)</span>
         </div>
-        <input id="setPrintSizeCm" type="number" step="0.1" min="4" max="18" value="16.0" class="mono compact-ctrl" />
+        <input id="setPrintSizeCm" type="number" inputmode="decimal" step="0.1" min="4" max="18" value="16.0" class="mono compact-ctrl" />
       </div>
       <div class="setting-row">
         <div class="setting-info">
@@ -1354,7 +1382,7 @@
       <div id="backupStatusMsg" style="display:none; font-size:11.5px; margin-top:8px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid var(--border); font-size:11px; color:var(--text-dim);">
         <span>الإصدار المنشور</span>
-        <span class="mono" style="font-weight:700; color:var(--text-muted);">v1.0.1 (Offline PWA)</span>
+        <span class="mono" style="font-weight:700; color:var(--text-muted);">v1.0.2 (Offline PWA)</span>
       </div>
     </div>
   </section>
@@ -1371,11 +1399,11 @@
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="field-row">
           <label id="regIdRangeLabel">رقم التاج (ID 0 - 29)</label>
-          <input id="regTagId" type="number" min="0" value="1" class="mono" />
+          <input id="regTagId" type="number" inputmode="numeric" min="0" value="1" class="mono" />
         </div>
         <div class="field-row">
           <label>المقاس الفعلي (cm)</label>
-          <input id="regTagSize" type="number" step="0.1" min="1" max="200" value="16.0" class="mono" />
+          <input id="regTagSize" type="number" inputmode="decimal" step="0.1" min="1" max="200" value="16.0" class="mono" />
         </div>
       </div>
       <div class="field-row">
@@ -1405,11 +1433,11 @@
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="field-row">
           <label id="studioStartIdLbl">يبدأ من رقم ID (0 - 29)</label>
-          <input id="studioStartId" type="number" min="0" value="1" class="mono" />
+          <input id="studioStartId" type="number" inputmode="numeric" min="0" value="1" class="mono" />
         </div>
         <div class="field-row">
           <label>عدد الصفحات (1 - 30)</label>
-          <input id="studioCount" type="number" min="1" max="30" value="1" class="mono" />
+          <input id="studioCount" type="number" inputmode="numeric" min="1" max="30" value="1" class="mono" />
         </div>
       </div>
       <div class="field-row">
@@ -1510,6 +1538,12 @@
           ctx.lineTo(x, y + rad);
           ctx.quadraticCurveTo(x, y, x + rad, y);
           ctx.closePath();
+        },
+        safeJSONParse(raw) {
+          return JSON.parse(String(raw || "{}"), (key, val) => {
+            if (key === "__proto__" || key === "constructor" || key === "prototype") return undefined;
+            return val;
+          });
         }
       };
 
@@ -2735,8 +2769,20 @@
           });
         }
 
+        let onStorageError = null;
+        function setStorageErrorHandler(fn) { onStorageError = fn; }
+
+        function requestPersistence() {
+          try {
+            if (navigator.storage && typeof navigator.storage.persist === "function") {
+              navigator.storage.persist().catch(() => {});
+            }
+          } catch (e) {}
+        }
+
         function save() {
           const payload = {
+            schemaVersion: 4,
             uiTheme: state.uiTheme,
             visualMode: state.visualMode,
             powerMode: state.powerMode,
@@ -2757,7 +2803,13 @@
             printQuietMm: state.printQuietMm,
             registry: state.registry
           };
-          try { localStorage.setItem(LS_KEY, JSON.stringify(payload)); } catch (e) {}
+          try {
+            localStorage.setItem(LS_KEY, JSON.stringify(payload));
+          } catch (e) {
+            if (e && (e.name === "QuotaExceededError" || e.code === 22) && onStorageError) {
+              onStorageError("⚠ مساحة التخزين ممتلئة — يُنصح بتصدير نسخة احتياطية");
+            }
+          }
           if (idb) {
             try {
               const tx = idb.transaction("kv", "readwrite");
@@ -2874,7 +2926,7 @@
           return { ok: true, msg: "✔ تمت استعادة جميع الإعدادات والسجل بنجاح." };
         }
 
-        return { state, initDB, save, hydrate, factoryReset, exportJSON, importJSON, hasIDB: () => Boolean(idb) };
+        return { state, initDB, save, hydrate, factoryReset, exportJSON, importJSON, requestPersistence, setStorageErrorHandler, hasIDB: () => Boolean(idb) };
       })();
 
       /* =====================================================================
@@ -3082,12 +3134,29 @@
           regSizesCache = out;
         }
 
-        function toast(msg) {
+        function toast(msg, opts) {
           const el = document.getElementById("hudToast");
-          el.textContent = msg;
+          el.innerHTML = "";
+          el.classList.remove("interactive");
+          const span = document.createElement("span");
+          span.textContent = msg;
+          el.appendChild(span);
+          if (opts && typeof opts.onUndo === "function") {
+            el.classList.add("interactive");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "toast-undo-btn";
+            btn.textContent = opts.undoLabel || "تراجع";
+            btn.addEventListener("click", () => {
+              clearTimeout(toastTimer);
+              el.classList.remove("show", "interactive");
+              opts.onUndo();
+            });
+            el.appendChild(btn);
+          }
           el.classList.add("show");
           clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+          toastTimer = setTimeout(() => el.classList.remove("show", "interactive"), (opts && opts.duration) || 2400);
         }
 
         async function syncWakeLock() {
@@ -3880,9 +3949,23 @@
           });
           listEl.querySelectorAll("[data-del]").forEach(b => {
             b.addEventListener("click", () => {
-              delete st.registry[b.dataset.del];
+              const delKey = b.dataset.del;
+              const prevEntry = st.registry[delKey] ? { ...st.registry[delKey] } : null;
+              delete st.registry[delKey];
               SecureStore.save();
               syncAllUI();
+              if (prevEntry) {
+                toast(`تم حذف ID #${delKey}`, {
+                  duration: 4500,
+                  undoLabel: "تراجع",
+                  onUndo: () => {
+                    st.registry[delKey] = prevEntry;
+                    SecureStore.save();
+                    syncAllUI();
+                    toast(`✔ تمت استعادة ID #${delKey}`);
+                  }
+                });
+              }
             });
           });
 
@@ -3948,7 +4031,13 @@
             });
           });
 
+          let cameraBusy = false;
           document.getElementById("btnToggleCamera").addEventListener("click", async () => {
+            if (cameraBusy) return;
+            cameraBusy = true;
+            const camBtn = document.getElementById("btnToggleCamera");
+            camBtn.disabled = true;
+            try {
             const st = SecureStore.state;
             const alertEl = document.getElementById("cameraAlert");
             alertEl.classList.remove("show");
@@ -3993,6 +4082,10 @@
                 alertEl.innerHTML = res.msg;
                 alertEl.classList.add("show");
               }
+            }
+            } finally {
+              cameraBusy = false;
+              camBtn.disabled = false;
             }
           });
 
@@ -4375,7 +4468,7 @@
             const reader = new FileReader();
             reader.onload = ev => {
               try {
-                const res = SecureStore.importJSON(JSON.parse(String(ev.target.result || "{}")), dict);
+                const res = SecureStore.importJSON(Utils.safeJSONParse(ev.target.result), dict);
                 vision.setDictionary(dict.exportHexArray());
                 const msg = document.getElementById("backupStatusMsg");
                 msg.style.display = "block";
@@ -4471,11 +4564,64 @@
           });
         }
 
+        function setupSystemGuards() {
+          SecureStore.setStorageErrorHandler((msg) => toast(msg, { duration: 4000 }));
+          SecureStore.requestPersistence();
+
+          // Global error boundary (graceful toast instead of silent crash)
+          let lastErrToastMs = 0;
+          const handleRuntimeErr = () => {
+            const now = Date.now();
+            if (now - lastErrToastMs > 5000) {
+              lastErrToastMs = now;
+              toast("⚠ حدث خطأ غير متوقع — يمكنك المتابعة أو تصدير نسخة احتياطية", { duration: 3500 });
+            }
+          };
+          window.addEventListener("error", handleRuntimeErr);
+          window.addEventListener("unhandledrejection", handleRuntimeErr);
+
+          // Android hardware/gesture Back button support for overlays & tabs
+          try {
+            if (window.history && window.history.pushState) {
+              const pushGuardState = () => {
+                try { window.history.pushState({ aprilTagGuard: true }, ""); } catch (e) {}
+              };
+              pushGuardState();
+              window.addEventListener("popstate", () => {
+                const modal = document.getElementById("confirmModal");
+                const pop = document.getElementById("quickSizePopover");
+                if (modal && modal.classList.contains("show")) {
+                  modal.classList.remove("show");
+                  pushGuardState();
+                  return;
+                }
+                if (pop && pop.classList.contains("show")) {
+                  pop.classList.remove("show");
+                  pushGuardState();
+                  return;
+                }
+                if (SecureStore.state.activeNav !== "tracker") {
+                  const trackerBtn = document.querySelector('.nav-btn[data-nav="tracker"]');
+                  if (trackerBtn) trackerBtn.click();
+                  pushGuardState();
+                  return;
+                }
+                if (SecureStore.state.sheetExpanded) {
+                  setSheetExpanded(false);
+                  updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+                  pushGuardState();
+                }
+              });
+            }
+          } catch (e) {}
+        }
+
         async function init() {
           await SecureStore.initDB();
           await SecureStore.hydrate();
           vision.setDictionary(dict.exportHexArray());
           bindEvents();
+          setupSystemGuards();
           setSheetExpanded(SecureStore.state.defaultSheetOpen);
           syncAllUI();
           requestSimUpdate();
