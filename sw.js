@@ -1,9 +1,12 @@
-const APP_VERSION = "v1.0.2";
+const APP_VERSION = "v1.1.0";
 const CACHE_NAME = `apriltag-6dof-${APP_VERSION}`;
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./apriltag-worker.js",
+  "./apriltag_wasm.js",
+  "./apriltag_wasm.wasm",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png"

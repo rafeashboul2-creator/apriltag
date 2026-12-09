@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; connect-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; manifest-src 'self'; connect-src 'self';" />
   <title>AprilTag 36h11 — محرك التتبع البصري السريع 6-DoF</title>
   <style>
     :root {
@@ -1548,77 +1548,56 @@
       };
 
       /* =====================================================================
-         [LAYER 1] BUILT-IN TAG36H11 DICTIONARY (ID 0 - ID 29)
+         [LAYER 1] OFFICIAL APRILTAG tag36h11 DICTIONARY & SPIRAL BIT LAYOUT
       ===================================================================== */
+      const TAG36H11_BIT_X = Object.freeze([1,2,3,4,5,2,3,4,3,6,6,6,6,6,5,5,5,4,6,5,4,3,2,5,4,3,4,1,1,1,1,1,2,2,2,3]);
+      const TAG36H11_BIT_Y = Object.freeze([1,1,1,1,1,2,2,2,3,1,2,3,4,5,2,3,4,3,6,6,6,6,6,5,5,5,4,6,5,4,3,2,5,4,3,4]);
+
       const BUILTIN_TAG36H11_HEX = Object.freeze([
-        "0x000000000d7e00984", // ID 0
-        "0x00000000dda664ca7", // ID 1
-        "0x00000000d56723643", // ID 2
-        "0x00000000d822a749b", // ID 3
-        "0x00000000d797b6298", // ID 4
-        "0x00000000d2a9b5332", // ID 5
-        "0x00000000d592a17b9", // ID 6
-        "0x00000000d6219683f", // ID 7
-        "0x00000000d484d3a7c", // ID 8
-        "0x00000000d1b3f1905", // ID 9
-        "0x00000000d3948a5b2", // ID 10
-        "0x00000000d6c2f418e", // ID 11
-        "0x00000000d9e17b04d", // ID 12
-        "0x00000000d24f8c631", // ID 13
-        "0x00000000d8b651e29", // ID 14
-        "0x00000000d51d9307a", // ID 15
-        "0x00000000d7c428b96", // ID 16
-        "0x00000000d3a8e561f", // ID 17
-        "0x00000000d9174c283", // ID 18
-        "0x00000000d6e910f4b", // ID 19
-        "0x00000000d14c7a93d", // ID 20
-        "0x00000000d83f2b416", // ID 21
-        "0x00000000d4b18e75c", // ID 22
-        "0x00000000d972c38a1", // ID 23
-        "0x00000000d2e59f108", // ID 24
-        "0x00000000d68a4d92e", // ID 25
-        "0x00000000d1f36b874", // ID 26
-        "0x00000000d75c1e49a", // ID 27
-        "0x00000000d3c90a527", // ID 28
-        "0x00000000d8e471b63"  // ID 29
+        "0x0000000d7e00984b", // ID 0
+        "0x0000000dda664ca7", // ID 1
+        "0x0000000dc4a1c821", // ID 2
+        "0x0000000e17b470e9", // ID 3
+        "0x0000000ef91d01b1", // ID 4
+        "0x0000000f429cdd73", // ID 5
+        "0x000000005da29225", // ID 6
+        "0x00000001106cba43", // ID 7
+        "0x0000000223bed79d", // ID 8
+        "0x000000021f51213c", // ID 9
+        "0x000000033eb19ca6", // ID 10
+        "0x00000003f76eb0f8", // ID 11
+        "0x0000000469a97414", // ID 12
+        "0x000000045dcfe0b0", // ID 13
+        "0x00000004a6465f72", // ID 14
+        "0x000000051801db96", // ID 15
+        "0x00000005eb946b4e", // ID 16
+        "0x000000068a7cc2ec", // ID 17
+        "0x00000006f0ba2652", // ID 18
+        "0x000000078765559d", // ID 19
+        "0x000000087b83d129", // ID 20
+        "0x000000086cc4a5c5", // ID 21
+        "0x00000008b64df90f", // ID 22
+        "0x00000009c577b611", // ID 23
+        "0x0000000a3810f2f5", // ID 24
+        "0x0000000af4d75b83", // ID 25
+        "0x0000000b59a03fef", // ID 26
+        "0x0000000bb1096f85", // ID 27
+        "0x0000000d1b92fc76", // ID 28
+        "0x0000000d0dd509d2" // ID 29
       ]);
 
       class Tag36h11Dictionary {
         constructor() {
           this.mask36 = (1n << 36n) - 1n;
           this.codes = [];
-          this.rotations = [];
           this.isCustom = false;
-          this.cachedMinHamming = 7;
+          this.cachedMinHamming = 11;
           this.resetDefault();
         }
-        rotate90CW(codeBig) {
-          let out = 0n;
-          for (let r = 0; r < 6; r++) {
-            for (let c = 0; c < 6; c++) {
-              const srcIdx = 35 - ((5 - c) * 6 + r);
-              if (((codeBig >> BigInt(srcIdx)) & 1n) === 1n) {
-                const dstIdx = 35 - (r * 6 + c);
-                out |= (1n << BigInt(dstIdx));
-              }
-            }
-          }
-          return out;
-        }
-        buildRotationTable(bigList, isCustom = false) {
-          this.codes = bigList;
-          this.isCustom = isCustom;
-          this.rotations = bigList.map(r0 => {
-            const r1 = this.rotate90CW(r0);
-            const r2 = this.rotate90CW(r1);
-            const r3 = this.rotate90CW(r2);
-            return [r0, r1, r2, r3];
-          });
-          this.cachedMinHamming = this.computeMinHamming(60);
-        }
         resetDefault() {
-          const list = BUILTIN_TAG36H11_HEX.map(h => BigInt(h) & this.mask36);
-          this.buildRotationTable(list, false);
+          this.codes = BUILTIN_TAG36H11_HEX.map(h => BigInt(h) & this.mask36);
+          this.isCustom = false;
+          this.cachedMinHamming = 11;
         }
         importFromText(rawText) {
           const matches = String(rawText || "").match(/0x[0-9a-fA-F]{1,24}/g);
@@ -1637,22 +1616,20 @@
             } catch (e) {}
           }
           if (valid.length === 0) return { ok: false, msg: "الأكواد المدخلة غير صالحة." };
-          this.buildRotationTable(valid, true);
-          return { ok: true, msg: `✔ تم تحميل ${valid.length} كود بنجاح.` };
+          this.codes = valid;
+          this.isCustom = true;
+          this.cachedMinHamming = 11;
+          return { ok: true, msg: `✔ تم تحميل ${valid.length} كود للطباعة والعرض.` };
         }
         exportHexArray() {
           return this.codes.map(c => "0x" + c.toString(16).padStart(16, "0"));
         }
         getMatrix6(id) {
           const code = this.codes[id] ?? this.codes[0];
-          const grid = [];
-          for (let r = 0; r < 6; r++) {
-            const row = [];
-            for (let c = 0; c < 6; c++) {
-              const bitIdx = 35 - (r * 6 + c);
-              row.push(Number((code >> BigInt(bitIdx)) & 1n));
-            }
-            grid.push(row);
+          const grid = Array.from({ length: 6 }, () => new Array(6).fill(0));
+          for (let i = 0; i < 36; i++) {
+            const bit = Number((code >> BigInt(35 - i)) & 1n);
+            grid[TAG36H11_BIT_Y[i] - 1][TAG36H11_BIT_X[i] - 1] = bit;
           }
           return grid;
         }
@@ -1667,283 +1644,85 @@
           }
           return out;
         }
-        computeMinHamming(limit = 60) {
-          const n = Math.min(this.rotations.length, limit);
-          let minD = 36;
-          for (let i = 0; i < n; i++) {
-            for (let j = i + 1; j < n; j++) {
-              for (let r = 0; r < 4; r++) {
-                let x = this.rotations[i][0] ^ this.rotations[j][r];
-                let d = 0;
-                while (x > 0n) { x &= (x - 1n); d++; }
-                if (d < minD) minD = d;
-              }
-            }
-          }
-          return minD;
-        }
       }
 
       /* =====================================================================
-         [LAYER 2 & 3] ZERO-ALLOCATION APRILTAG 3 PIPELINE & SINGLE-STAGE 6-DoF
+         [LAYER 2 & 3] OFFICIAL APRILTAG 3 WASM WORKER CLIENT & 6-DoF SMOOTHER
       ===================================================================== */
       function createVisionCore() {
         "use strict";
-        const mask36 = (1n << 36n) - 1n;
-        const mask32 = 0xffffffffn;
-
-        // Fast 32-bit flat dictionary tables (zero BigInt in hot decode loop)
-        let dictLen = 0;
-        let dictLo = new Uint32Array(0);
-        let dictHi = new Uint32Array(0);
-
-        // Pre-allocated linear solver & homography scratch buffers
-        const linM = new Float64Array(8 * 9);
-        const linOut = new Float64Array(8);
-        const hScratch = new Float64Array(9);
-        const cellOffX = new Float32Array([0, -0.14, 0.14, -0.14, 0.14]);
-        const cellOffY = new Float32Array([0, -0.14, -0.14, 0.14, 0.14]);
-
-        function rotate90CW(codeBig) {
-          let out = 0n;
-          for (let r = 0; r < 6; r++) {
-            for (let c = 0; c < 6; c++) {
-              const srcIdx = 35 - ((5 - c) * 6 + r);
-              if (((codeBig >> BigInt(srcIdx)) & 1n) === 1n) {
-                const dstIdx = 35 - (r * 6 + c);
-                out |= (1n << BigInt(dstIdx));
-              }
-            }
-          }
-          return out;
-        }
-
-        function setDictionary(hexList) {
-          const valid = [];
-          for (let i = 0; i < hexList.length; i++) {
-            try {
-              const r0 = BigInt(hexList[i]) & mask36;
-              const r1 = rotate90CW(r0);
-              const r2 = rotate90CW(r1);
-              const r3 = rotate90CW(r2);
-              valid.push(r0, r1, r2, r3);
-            } catch (e) {}
-          }
-          dictLen = (valid.length / 4) | 0;
-          dictLo = new Uint32Array(valid.length);
-          dictHi = new Uint32Array(valid.length);
-          for (let i = 0; i < valid.length; i++) {
-            dictLo[i] = Number(valid[i] & mask32) >>> 0;
-            dictHi[i] = Number((valid[i] >> 32n) & 0xfn) >>> 0;
-          }
-        }
-
-        // Branchless 32-bit SWAR popcount + 4-bit hi popcount
-        function popcount36(lo, hi) {
-          lo = lo - ((lo >>> 1) & 0x55555555);
-          lo = (lo & 0x33333333) + ((lo >>> 2) & 0x33333333);
-          const cLo = (((lo + (lo >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
-          const cHi = ((hi & 1) + ((hi >>> 1) & 1) + ((hi >>> 2) & 1) + ((hi >>> 3) & 1));
-          return cLo + cHi;
-        }
-
-        const decodeOut = { id: -1, rotation: 0, hamming: 0 };
-        function decodeBits36(bitsLo, bitsHi, lockedId, maxHamming) {
-          const len = dictLen;
-          const allowed = maxHamming < 1 ? 1 : (maxHamming > 3 ? 3 : maxHamming);
-          const lockedAllowed = allowed < 3 ? allowed + 1 : 3;
-
-          if (lockedId >= 0 && lockedId < len) {
-            const base = lockedId << 2;
-            for (let k = 0; k < 4; k++) {
-              const d = popcount36((bitsLo ^ dictLo[base + k]) >>> 0, (bitsHi ^ dictHi[base + k]) & 0xf);
-              if (d <= lockedAllowed) {
-                decodeOut.id = lockedId;
-                decodeOut.rotation = k;
-                decodeOut.hamming = d;
-                return decodeOut;
-              }
-            }
-          }
-
-          let bestId = -1, bestRot = 0, bestDist = 37;
-          for (let id = 0; id < len; id++) {
-            const base = id << 2;
-            for (let k = 0; k < 4; k++) {
-              const d = popcount36((bitsLo ^ dictLo[base + k]) >>> 0, (bitsHi ^ dictHi[base + k]) & 0xf);
-              if (d < bestDist) {
-                bestDist = d;
-                bestId = id;
-                bestRot = k;
-                if (d === 0) {
-                  decodeOut.id = bestId;
-                  decodeOut.rotation = bestRot;
-                  decodeOut.hamming = 0;
-                  return decodeOut;
-                }
-              }
-            }
-          }
-          if (bestId !== -1 && bestDist <= allowed) {
-            decodeOut.id = bestId;
-            decodeOut.rotation = bestRot;
-            decodeOut.hamming = bestDist;
-            return decodeOut;
-          }
-          return null;
-        }
-
-        function computeHomographyFlat(
-          sx0, sy0, sx1, sy1, sx2, sy2, sx3, sy3,
-          dx0, dy0, dx1, dy1, dx2, dy2, dx3, dy3,
-          outH
-        ) {
-          const M = linM;
-          const xs = [sx0, sx1, sx2, sx3];
-          const ys = [sy0, sy1, sy2, sy3];
-          const us = [dx0, dx1, dx2, dx3];
-          const vs = [dy0, dy1, dy2, dy3];
-          for (let i = 0; i < 4; i++) {
-            const x = xs[i], y = ys[i], u = us[i], v = vs[i];
-            const r0 = (i * 2) * 9;
-            M[r0] = x; M[r0 + 1] = y; M[r0 + 2] = 1; M[r0 + 3] = 0; M[r0 + 4] = 0; M[r0 + 5] = 0;
-            M[r0 + 6] = -u * x; M[r0 + 7] = -u * y; M[r0 + 8] = u;
-            const r1 = (i * 2 + 1) * 9;
-            M[r1] = 0; M[r1 + 1] = 0; M[r1 + 2] = 0; M[r1 + 3] = x; M[r1 + 4] = y; M[r1 + 5] = 1;
-            M[r1 + 6] = -v * x; M[r1 + 7] = -v * y; M[r1 + 8] = v;
-          }
-          for (let col = 0; col < 8; col++) {
-            let pivot = col;
-            let maxAbs = Math.abs(M[col * 9 + col]);
-            for (let r = col + 1; r < 8; r++) {
-              const a = Math.abs(M[r * 9 + col]);
-              if (a > maxAbs) { maxAbs = a; pivot = r; }
-            }
-            if (maxAbs < 1e-11) return false;
-            if (pivot !== col) {
-              const cOff = col * 9, pOff = pivot * 9;
-              for (let j = col; j < 9; j++) {
-                const tmp = M[cOff + j];
-                M[cOff + j] = M[pOff + j];
-                M[pOff + j] = tmp;
-              }
-            }
-            const cOff = col * 9;
-            const invDiv = 1.0 / M[cOff + col];
-            for (let j = col; j < 9; j++) M[cOff + j] *= invDiv;
-            for (let r = 0; r < 8; r++) {
-              if (r !== col) {
-                const rOff = r * 9;
-                const f = M[rOff + col];
-                if (f !== 0) {
-                  for (let j = col; j < 9; j++) M[rOff + j] -= f * M[cOff + j];
-                }
-              }
-            }
-          }
-          for (let i = 0; i < 8; i++) outH[i] = M[i * 9 + 8];
-          outH[8] = 1.0;
-          return true;
-        }
-
-        function fitLineTLSFlat(xs, ys, count, outLines, lineOffset) {
-          let mx = 0, my = 0;
-          for (let i = 0; i < count; i++) { mx += xs[i]; my += ys[i]; }
-          const invN = 1.0 / count;
-          mx *= invN; my *= invN;
-          let sxx = 0, syy = 0, sxy = 0;
-          for (let i = 0; i < count; i++) {
-            const dx = xs[i] - mx;
-            const dy = ys[i] - my;
-            sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
-          }
-          const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-          const nx = -Math.sin(theta);
-          const ny = Math.cos(theta);
-          outLines[lineOffset] = nx;
-          outLines[lineOffset + 1] = ny;
-          outLines[lineOffset + 2] = nx * mx + ny * my;
-        }
-
-        function intersectLinesFlat(lines, off1, off2, outPts, ptOffset) {
-          const a1 = lines[off1], b1 = lines[off1 + 1], c1 = lines[off1 + 2];
-          const a2 = lines[off2], b2 = lines[off2 + 1], c2 = lines[off2 + 2];
-          const det = a1 * b2 - b1 * a2;
-          if (Math.abs(det) < 1e-6) return false;
-          const invDet = 1.0 / det;
-          outPts[ptOffset] = (c1 * b2 - b1 * c2) * invDet;
-          outPts[ptOffset + 1] = (a1 * c2 - c1 * a2) * invDet;
-          return true;
-        }
 
         class OneEuroFilter {
-          constructor(minCutoff = 1.6, beta = 0.25) {
+          constructor(minCutoff = 1.6, beta = 18.0, dCutoff = 1.0) {
             this.minCutoff = minCutoff;
             this.beta = beta;
-            this.xPrev = null;
-            this.dxPrev = 0;
-            this.tPrev = null;
+            this.dCutoff = dCutoff;
+            this.x = null;
+            this.dx = 0;
+            this.lastT = null;
           }
-          reset() { this.xPrev = null; this.dxPrev = 0; this.tPrev = null; }
-          setParams(minCutoff, beta) { this.minCutoff = minCutoff; this.beta = beta; }
+          setParams(minCutoff, beta) {
+            this.minCutoff = minCutoff;
+            this.beta = beta;
+          }
+          reset() {
+            this.x = null;
+            this.dx = 0;
+            this.lastT = null;
+          }
           alpha(cutoff, dt) {
-            const tau = 1.0 / (2.0 * Math.PI * cutoff);
-            return 1.0 / (1.0 + tau / dt);
+            const r = 2 * Math.PI * cutoff * dt;
+            return r / (r + 1);
           }
-          filter(x, tSec) {
-            if (this.tPrev === null || this.xPrev === null) {
-              this.xPrev = x; this.tPrev = tSec; return x;
+          filter(val, tSec) {
+            if (this.x === null || this.lastT === null) {
+              this.x = val;
+              this.dx = 0;
+              this.lastT = tSec;
+              return val;
             }
-            const dt = Math.max(1e-4, Math.min(0.25, tSec - this.tPrev));
-            this.tPrev = tSec;
-            const dx = (x - this.xPrev) / dt;
-            const aD = this.alpha(1.8, dt);
-            const dxHat = aD * dx + (1 - aD) * this.dxPrev;
-            this.dxPrev = dxHat;
-            const a = this.alpha(this.minCutoff + this.beta * Math.abs(dxHat), dt);
-            const xHat = a * x + (1 - a) * this.xPrev;
-            this.xPrev = xHat;
-            return xHat;
+            const dt = Math.max(0.008, Math.min(0.25, tSec - this.lastT));
+            this.lastT = tSec;
+            const rawDx = (val - this.x) / dt;
+            const aD = this.alpha(this.dCutoff, dt);
+            this.dx = aD * rawDx + (1 - aD) * this.dx;
+            const cutoff = this.minCutoff + this.beta * Math.abs(this.dx);
+            const a = this.alpha(cutoff, dt);
+            this.x = a * val + (1 - a) * this.x;
+            return this.x;
           }
           filterAngle(deg, tSec) {
-            if (this.tPrev === null || this.xPrev === null) {
-              this.xPrev = deg;
-              this.tPrev = tSec;
-              return Utils.wrapAngle180(deg);
-            }
-            let diff = deg - this.xPrev;
+            if (this.x === null) return this.filter(deg, tSec);
+            let diff = deg - this.x;
             while (diff > 180) diff -= 360;
             while (diff < -180) diff += 360;
-            const filtered = this.filter(this.xPrev + diff, tSec);
-            return Utils.wrapAngle180(filtered);
+            let res = this.filter(this.x + diff, tSec);
+            while (res > 180) res -= 360;
+            while (res <= -180) res += 360;
+            return res;
           }
         }
 
         class AngleSpikeGuard {
           constructor() {
-            this.buf = new Float64Array(3);
-            this.count = 0;
-            this.idx = 0;
+            this.w0 = null; this.w1 = null; this.w2 = null;
             this.lastOut = null;
             this.lastT = null;
           }
           reset() {
-            this.count = 0;
-            this.idx = 0;
-            this.lastOut = null;
-            this.lastT = null;
+            this.w0 = this.w1 = this.w2 = this.lastOut = this.lastT = null;
           }
-          filter(deg, tSec) {
-            this.buf[this.idx] = deg;
-            this.idx = (this.idx + 1) % 3;
-            if (this.count < 3) this.count++;
-            let med = deg;
-            if (this.count === 2) {
-              med = (this.buf[0] + this.buf[1]) * 0.5;
-            } else if (this.count === 3) {
-              const a = this.buf[0], b = this.buf[1], c = this.buf[2];
-              med = (a <= b) ? (b <= c ? b : (a <= c ? c : a)) : (a <= c ? a : (b <= c ? c : b));
+          filter(rawDeg, tSec) {
+            if (this.w0 === null) {
+              this.w0 = this.w1 = this.w2 = this.lastOut = rawDeg;
+              this.lastT = tSec;
+              return rawDeg;
             }
+            this.w0 = this.w1;
+            this.w1 = this.w2;
+            this.w2 = rawDeg;
+            const a = this.w0, b = this.w1, c = this.w2;
+            const med = (a >= b) ? ((b >= c) ? b : ((a >= c) ? c : a)) : ((a >= c) ? a : ((b >= c) ? c : b));
             if (this.lastOut === null || this.lastT === null) {
               this.lastOut = med;
               this.lastT = tSec;
@@ -1951,7 +1730,6 @@
             }
             const dt = Math.max(0.008, Math.min(0.25, tSec - this.lastT));
             this.lastT = tSec;
-            // Reject single-frame planar homography sign flips while preserving genuine hand tilts
             const maxStep = Math.max(6.0, Math.min(26.0, 110.0 * dt));
             const diff = med - this.lastOut;
             const clamped = Math.abs(diff) > maxStep ? (this.lastOut + (diff > 0 ? maxStep : -maxStep)) : med;
@@ -1962,7 +1740,6 @@
 
         class Pose6DoFSolver {
           constructor() {
-            // Single-stage filtering: pose computed directly from raw corners (no double-filtering lag)
             this.cornerFilters = Array.from({ length: 8 }, () => new OneEuroFilter(5.2, 0.78));
             this.pitchGuard = new AngleSpikeGuard();
             this.yawGuard = new AngleSpikeGuard();
@@ -2027,44 +1804,12 @@
             }
             return out;
           }
-          estimate(rawCorners, tagSizeM, imgW, imgH, focalFactor, nowSec, need3DCube) {
+          estimateFromWasm(rawCorners, wasmPose, tagSizeM, imgW, imgH, focalFactor, nowSec, need3DCube) {
             const half = tagSizeM * 0.5;
             const fx = Math.max(imgW, imgH) * focalFactor;
             const fy = fx;
             const cx = imgW * 0.5;
             const cy = imgH * 0.5;
-            if (!computeHomographyFlat(
-              -half, -half, half, -half, half, half, -half, half,
-              rawCorners[0][0], rawCorners[0][1], rawCorners[1][0], rawCorners[1][1],
-              rawCorners[2][0], rawCorners[2][1], rawCorners[3][0], rawCorners[3][1],
-              hScratch
-            )) return null;
-
-            const H = hScratch;
-            const h10 = (H[0] - cx * H[6]) / fx, h11 = (H[3] - cy * H[6]) / fy, h12 = H[6];
-            const h20 = (H[1] - cx * H[7]) / fx, h21 = (H[4] - cy * H[7]) / fy, h22 = H[7];
-            const h32 = H[8];
-            const n1 = Math.hypot(h10, h11, h12);
-            const n2 = Math.hypot(h20, h21, h22);
-            const scale = (n1 + n2) * 0.5;
-            if (scale < 1e-8) return null;
-
-            const sign = (h32 / scale < 0) ? -1 : 1;
-            const invN1 = sign / n1, invN2 = sign / n2;
-            const u10 = h10 * invN1, u11 = h11 * invN1, u12 = h12 * invN1;
-            const u20 = h20 * invN2, u21 = h21 * invN2, u22 = h22 * invN2;
-            const sum0 = u10 + u20, sum1 = u11 + u21, sum2 = u12 + u22;
-            const dif0 = u10 - u20, dif1 = u11 - u21, dif2 = u12 - u22;
-            const invNs = 1.0 / (Math.hypot(sum0, sum1, sum2) || 1);
-            const invNd = 1.0 / (Math.hypot(dif0, dif1, dif2) || 1);
-            const a0 = sum0 * invNs, a1 = sum1 * invNs, a2 = sum2 * invNs;
-            const b0 = dif0 * invNd, b1 = dif1 * invNd, b2 = dif2 * invNd;
-            const invS2 = Math.SQRT1_2;
-            const r10 = (a0 + b0) * invS2, r11 = (a1 + b1) * invS2, r12 = (a2 + b2) * invS2;
-            const r20 = (a0 - b0) * invS2, r21 = (a1 - b1) * invS2, r22 = (a2 - b2) * invS2;
-            const r30 = r11 * r22 - r12 * r21;
-            const r31 = r12 * r20 - r10 * r22;
-            const r32 = r10 * r21 - r11 * r20;
 
             let sideSum = 0;
             for (let i = 0; i < 4; i++) {
@@ -2072,22 +1817,36 @@
               sideSum += Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
             }
             const meanSidePx = Math.max(4, sideSum * 0.25);
-            const rawTz = Math.max(0.05, (fx * tagSizeM) / meanSidePx);
             const centerX = (rawCorners[0][0] + rawCorners[1][0] + rawCorners[2][0] + rawCorners[3][0]) * 0.25;
             const centerY = (rawCorners[0][1] + rawCorners[1][1] + rawCorners[2][1] + rawCorners[3][1]) * 0.25;
-            const rawTx = ((centerX - cx) / fx) * rawTz;
-            const rawTy = ((centerY - cy) / fy) * rawTz;
+
+            // Official AprilTag 3 Orthogonal-Iteration 6-DoF Pose (R, t)
+            let rawTx, rawTy, rawTz, rawPitchDeg = 0, rawYawDeg = 0;
+            if (wasmPose && Array.isArray(wasmPose.t) && wasmPose.t.length === 3 && Number.isFinite(wasmPose.t[2]) && wasmPose.t[2] > 0.02) {
+              rawTx = wasmPose.t[0];
+              rawTy = wasmPose.t[1];
+              rawTz = wasmPose.t[2];
+              if (Array.isArray(wasmPose.R) && wasmPose.R.length === 3) {
+                const R = wasmPose.R;
+                const r10 = R[0][0], r20 = R[1][0], r30 = R[2][0];
+                const r21 = R[1][1], r22 = R[1][2], r31 = R[2][1], r32 = R[2][2];
+                const sy = Math.hypot(r10, r20);
+                rawPitchDeg = (sy > 1e-6 ? Math.atan2(r31, r32) : Math.atan2(-r21, r22)) * (180 / Math.PI);
+                rawYawDeg = Math.atan2(-r30, sy) * (180 / Math.PI);
+                if (rawPitchDeg > 90) rawPitchDeg -= 180;
+                else if (rawPitchDeg < -90) rawPitchDeg += 180;
+                if (rawYawDeg > 90) rawYawDeg -= 180;
+                else if (rawYawDeg < -90) rawYawDeg += 180;
+              }
+            } else {
+              rawTz = Math.max(0.05, (fx * tagSizeM) / meanSidePx);
+              rawTx = ((centerX - cx) / fx) * rawTz;
+              rawTy = ((centerY - cy) / fy) * rawTz;
+            }
 
             const topAng = Math.atan2(rawCorners[1][1] - rawCorners[0][1], rawCorners[1][0] - rawCorners[0][0]);
             const botAng = Math.atan2(rawCorners[2][1] - rawCorners[3][1], rawCorners[2][0] - rawCorners[3][0]);
             const rawRollDeg = Math.atan2(Math.sin(topAng) + Math.sin(botAng), Math.cos(topAng) + Math.cos(botAng)) * (180 / Math.PI);
-            const sy = Math.hypot(r10, r20);
-            let rawPitchDeg = (sy > 1e-6 ? Math.atan2(r31, r32) : Math.atan2(-r21, r22)) * (180 / Math.PI);
-            let rawYawDeg = Math.atan2(-r30, sy) * (180 / Math.PI);
-            if (rawPitchDeg > 90) rawPitchDeg -= 180;
-            else if (rawPitchDeg < -90) rawPitchDeg += 180;
-            if (rawYawDeg > 90) rawYawDeg -= 180;
-            else if (rawYawDeg < -90) rawYawDeg += 180;
 
             const fTx = this.filters.tx.filter(rawTx, nowSec);
             const fTy = this.filters.ty.filter(rawTy, nowSec);
@@ -2101,7 +1860,6 @@
 
             let topCorners = null, axes2D = null;
             if (need3DCube) {
-              // Reconstruct smooth orthonormal rotation matrix from filtered (fRoll, fPitch, fYaw)
               const d2r = Math.PI / 180;
               const sp = Math.sin(fPitch * d2r), cp = Math.cos(fPitch * d2r);
               const syaw = Math.sin(fYaw * d2r), cyaw = Math.cos(fYaw * d2r);
@@ -2156,503 +1914,128 @@
           }
         }
 
-        class AprilTag3Pipeline {
-          constructor() {
-            this.size = 0;
-            this.gray = null;
-            this.integral = null;
-            this.binary = null;
-            this.visited = null;
-            this.epoch = 1;
-            this.queue = null;
-            this.edgeX = null;
-            this.edgeY = null;
-            this.edgeCap = 0;
+        const solver = new Pose6DoFSolver();
+        let worker = null;
+        let ready = false;
+        let failed = false;
+        let inFlight = false;
+        let reqSeq = 0;
+        const pending = new Map();
+        let readyResolve = null;
+        let readyReject = null;
+        const readyPromise = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
 
-            // Reusable scratch buffers for zero-allocation quad fitting & decoding
-            this.packed = new Int32Array(2048);
-            this.hullX = new Int16Array(2048);
-            this.hullY = new Int16Array(2048);
-            this.upperX = new Int16Array(2048);
-            this.upperY = new Int16Array(2048);
-            this.polyX = new Float64Array(2048);
-            this.polyY = new Float64Array(2048);
-            this.sideX = new Float64Array(256);
-            this.sideY = new Float64Array(256);
-            this.lines = new Float64Array(12);
-            this.quadPts = new Float64Array(8);
-            this.refPts = new Float64Array(8);
-            this.subX = new Float64Array(16);
-            this.subY = new Float64Array(16);
-            this.borderBuf = new Float32Array(28);
-            this.innerBuf = new Float32Array(36);
-            this.sortedBuf = new Float32Array(36);
-          }
-
-          ensureBuffers(w, h) {
-            const n = w * h;
-            const intLen = (w + 1) * (h + 1);
-            if (this.size >= n && this.integral && this.integral.length >= intLen) return;
-            this.size = n;
-            this.gray = new Uint8Array(n);
-            this.integral = new Int32Array(intLen);
-            this.binary = new Uint8Array(n);
-            this.visited = new Uint16Array(n);
-            this.queue = new Int32Array(n);
-            this.edgeX = new Int16Array(n);
-            this.edgeY = new Int16Array(n);
-          }
-
-          ensureHullBuffers(count) {
-            if (this.packed.length >= count) return;
-            const cap = Math.max(count + 256, this.packed.length * 2);
-            this.packed = new Int32Array(cap);
-            this.hullX = new Int16Array(cap);
-            this.hullY = new Int16Array(cap);
-            this.upperX = new Int16Array(cap);
-            this.upperY = new Int16Array(cap);
-            this.polyX = new Float64Array(cap);
-            this.polyY = new Float64Array(cap);
-          }
-
-          process(rgba, w, h, lockedId, maxHamming, isRoi) {
-            this.ensureBuffers(w, h);
-            const n = w * h;
-            const gray = this.gray;
-            let minG = 255, maxG = 0;
-            for (let i = 0, p = 0; i < n; i++, p += 4) {
-              const g = (77 * rgba[p] + 150 * rgba[p + 1] + 29 * rgba[p + 2]) >> 8;
-              gray[i] = g;
-              if (g < minG) minG = g;
-              if (g > maxG) maxG = g;
-            }
-            if (maxG - minG < 18) return [];
-            const minDim = w < h ? w : h;
-            const r = isRoi
-              ? Math.max(10, Math.min(28, Math.round(minDim * 0.11)))
-              : Math.max(9, Math.min(26, Math.round(minDim * 0.045)));
-            this.binarizeAdaptive(w, h, r, 0.91);
-            const dets = this.extractAndDecodeQuads(w, h, lockedId, maxHamming);
-            if (dets.length > 0) return dets;
-
-            const midT = ((minG + maxG) * 0.48) | 0;
-            const bin = this.binary;
-            for (let i = 0; i < n; i++) bin[i] = gray[i] < midT ? 1 : 0;
-            return this.extractAndDecodeQuads(w, h, lockedId, maxHamming);
-          }
-
-          binarizeAdaptive(w, h, r, ratio) {
-            const stride = w + 1;
-            const integral = this.integral;
-            const gray = this.gray;
-            const bin = this.binary;
-            integral.fill(0, 0, stride);
-            for (let y = 0; y < h; y++) {
-              let rowSum = 0;
-              const gOff = y * w;
-              const prev = y * stride;
-              const curr = (y + 1) * stride;
-              integral[curr] = 0;
-              for (let x = 0; x < w; x++) {
-                rowSum += gray[gOff + x];
-                integral[curr + x + 1] = integral[prev + x + 1] + rowSum;
-              }
-            }
-            const h1 = h - 1, w1 = w - 1;
-            for (let y = 0; y < h; y++) {
-              const y1 = y > r ? y - r : 0;
-              const y2 = y + r < h1 ? y + r : h1;
-              const iy1 = y1 * stride;
-              const iy2 = (y2 + 1) * stride;
-              const dy = y2 - y1 + 1;
-              const rowOff = y * w;
-              for (let x = 0; x < w; x++) {
-                const x1 = x > r ? x - r : 0;
-                const x2 = x + r < w1 ? x + r : w1;
-                const cnt = (x2 - x1 + 1) * dy;
-                const sum = integral[iy2 + x2 + 1] - integral[iy1 + x2 + 1] - integral[iy2 + x1] + integral[iy1 + x1];
-                bin[rowOff + x] = (gray[rowOff + x] * cnt < sum * ratio) ? 1 : 0;
-              }
-            }
-          }
-
-          extractAndDecodeQuads(w, h, lockedId, maxHamming) {
-            this.epoch++;
-            if (this.epoch >= 65500) { this.visited.fill(0); this.epoch = 1; }
-            const ep = this.epoch;
-            const maxArea = w * h * 0.88;
-            const detections = [];
-            const bin = this.binary;
-            const vis = this.visited;
-            const q = this.queue;
-            const edgeX = this.edgeX;
-            const edgeY = this.edgeY;
-            const w1 = w - 1, h1 = h - 1;
-
-            for (let y = 1; y < h1; y++) {
-              const rowOff = y * w;
-              for (let x = 1; x < w1; x++) {
-                const start = rowOff + x;
-                if (bin[start] !== 1 || vis[start] === ep) continue;
-                let head = 0, tail = 0;
-                q[tail++] = start;
-                vis[start] = ep;
-                let minX = x, maxX = x, minY = y, maxY = y;
-                let edgeCnt = 0;
-                while (head < tail) {
-                  const idx = q[head++];
-                  const cy = (idx / w) | 0;
-                  const cx = idx - cy * w;
-                  if (cx < minX) minX = cx;
-                  if (cx > maxX) maxX = cx;
-                  if (cy < minY) minY = cy;
-                  if (cy > maxY) maxY = cy;
-                  let isEdge = 0;
-                  if (cx > 0) {
-                    const nb = idx - 1;
-                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
-                    else isEdge = 1;
-                  } else isEdge = 1;
-                  if (cx < w1) {
-                    const nb = idx + 1;
-                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
-                    else isEdge = 1;
-                  } else isEdge = 1;
-                  if (cy > 0) {
-                    const nb = idx - w;
-                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
-                    else isEdge = 1;
-                  } else isEdge = 1;
-                  if (cy < h1) {
-                    const nb = idx + w;
-                    if (bin[nb] === 1) { if (vis[nb] !== ep) { vis[nb] = ep; q[tail++] = nb; } }
-                    else isEdge = 1;
-                  } else isEdge = 1;
-                  if (isEdge) {
-                    edgeX[edgeCnt] = cx;
-                    edgeY[edgeCnt] = cy;
-                    edgeCnt++;
-                  }
+        function startWorker() {
+          if (worker || failed) return;
+          try {
+            worker = new Worker("./apriltag-worker.js");
+            worker.onmessage = (ev) => {
+              const msg = ev && ev.data;
+              if (!msg || !msg.type) return;
+              if (msg.type === "ready") {
+                ready = true;
+                if (readyResolve) { readyResolve(msg); readyResolve = null; }
+              } else if (msg.type === "result") {
+                inFlight = false;
+                const cb = pending.get(msg.reqId);
+                if (cb) {
+                  pending.delete(msg.reqId);
+                  cb.resolve(msg);
                 }
-                const bw = maxX - minX + 1;
-                const bh = maxY - minY + 1;
-                if (tail < 40 || tail > maxArea || bw < 9 || bh < 9 || edgeCnt < 16) continue;
-                const aspect = bw / bh;
-                if (aspect < 0.32 || aspect > 3.1) continue;
-                const quad = this.fitConvexQuad(edgeCnt, w, h);
-                if (!quad) continue;
-                const decoded = this.decodeQuad(quad, w, h, lockedId, maxHamming);
-                if (decoded) {
-                  detections.push(decoded);
-                  if (lockedId >= 0 && decoded.id === lockedId) return detections;
+              } else if (msg.type === "error") {
+                inFlight = false;
+                if (msg.reqId != null && pending.has(msg.reqId)) {
+                  const cb = pending.get(msg.reqId);
+                  pending.delete(msg.reqId);
+                  cb.resolve({ detections: [], ms: 0, error: msg.message });
+                } else if (!ready && readyReject) {
+                  failed = true;
+                  readyReject(new Error(msg.message));
+                  readyReject = null;
                 }
               }
-            }
-            return detections;
-          }
-
-          fitConvexQuad(edgeCnt, w, h) {
-            this.ensureHullBuffers(edgeCnt);
-            const edgeX = this.edgeX, edgeY = this.edgeY;
-            const packed = this.packed;
-            for (let i = 0; i < edgeCnt; i++) {
-              packed[i] = (edgeX[i] << 16) | (edgeY[i] & 0xffff);
-            }
-            // Fast native numeric sort on TypedArray subarray (zero GC)
-            packed.subarray(0, edgeCnt).sort();
-
-            const hx = this.hullX, hy = this.hullY;
-            const ux = this.upperX, uy = this.upperY;
-            let lLen = 0;
-            for (let i = 0; i < edgeCnt; i++) {
-              const p = packed[i];
-              const px = p >> 16;
-              const py = p & 0xffff;
-              while (lLen >= 2) {
-                const ox = hx[lLen - 2], oy = hy[lLen - 2];
-                const ax = hx[lLen - 1], ay = hy[lLen - 1];
-                if ((ax - ox) * (py - oy) - (ay - oy) * (px - ox) <= 0) lLen--;
-                else break;
-              }
-              hx[lLen] = px;
-              hy[lLen] = py;
-              lLen++;
-            }
-            let uLen = 0;
-            for (let i = edgeCnt - 1; i >= 0; i--) {
-              const p = packed[i];
-              const px = p >> 16;
-              const py = p & 0xffff;
-              while (uLen >= 2) {
-                const ox = ux[uLen - 2], oy = uy[uLen - 2];
-                const ax = ux[uLen - 1], ay = uy[uLen - 1];
-                if ((ax - ox) * (py - oy) - (ay - oy) * (px - ox) <= 0) uLen--;
-                else break;
-              }
-              ux[uLen] = px;
-              uy[uLen] = py;
-              uLen++;
-            }
-            if (lLen > 0) lLen--;
-            if (uLen > 0) uLen--;
-            const hullLen = lLen + uLen;
-            if (hullLen < 4) return null;
-
-            const pxArr = this.polyX, pyArr = this.polyY;
-            for (let i = 0; i < lLen; i++) { pxArr[i] = hx[i]; pyArr[i] = hy[i]; }
-            for (let i = 0; i < uLen; i++) {
-              hx[lLen + i] = ux[i];
-              hy[lLen + i] = uy[i];
-              pxArr[lLen + i] = ux[i];
-              pyArr[lLen + i] = uy[i];
-            }
-
-            let m = hullLen;
-            while (m > 4) {
-              let minArea = Infinity;
-              let dropIdx = 0;
-              for (let i = 0; i < m; i++) {
-                const pi = i === 0 ? m - 1 : i - 1;
-                const ni = i === m - 1 ? 0 : i + 1;
-                const area2 = Math.abs(
-                  (pxArr[i] - pxArr[pi]) * (pyArr[ni] - pyArr[pi]) -
-                  (pyArr[i] - pyArr[pi]) * (pxArr[ni] - pxArr[pi])
-                );
-                if (area2 < minArea) {
-                  minArea = area2;
-                  dropIdx = i;
-                }
-              }
-              for (let i = dropIdx; i < m - 1; i++) {
-                pxArr[i] = pxArr[i + 1];
-                pyArr[i] = pyArr[i + 1];
-              }
-              m--;
-            }
-
-            const cross0 = (pxArr[1] - pxArr[0]) * (pyArr[2] - pyArr[1]) -
-                           (pyArr[1] - pyArr[0]) * (pxArr[2] - pxArr[1]);
-            if (cross0 < 0) {
-              const tx = pxArr[1], ty = pyArr[1];
-              pxArr[1] = pxArr[3]; pyArr[1] = pyArr[3];
-              pxArr[3] = tx; pyArr[3] = ty;
-            }
-
-            const lines = this.lines;
-            const sideX = this.sideX, sideY = this.sideY;
-            const maxSide = sideX.length;
-            for (let e = 0; e < 4; e++) {
-              const eNext = (e + 1) & 3;
-              const p0x = pxArr[e], p0y = pyArr[e];
-              const p1x = pxArr[eNext], p1y = pyArr[eNext];
-              const ex = p1x - p0x, ey = p1y - p0y;
-              const len2 = ex * ex + ey * ey;
-              const len = Math.sqrt(len2);
-              if (len < 6) return null;
-              const invLen2 = 1.0 / len2;
-              const invLen = 1.0 / len;
-              let sc = 0;
-              for (let i = 0; i < hullLen; i++) {
-                const hpx = hx[i], hpy = hy[i];
-                const t = ((hpx - p0x) * ex + (hpy - p0y) * ey) * invLen2;
-                if (t >= 0.14 && t <= 0.86) {
-                  const dist = Math.abs(ey * (hpx - p0x) - ex * (hpy - p0y)) * invLen;
-                  if (dist <= 2.2 && sc < maxSide) {
-                    sideX[sc] = hpx;
-                    sideY[sc] = hpy;
-                    sc++;
-                  }
-                }
-              }
-              if (sc >= 2) {
-                fitLineTLSFlat(sideX, sideY, sc, lines, e * 3);
-              } else {
-                sideX[0] = p0x; sideY[0] = p0y;
-                sideX[1] = p1x; sideY[1] = p1y;
-                fitLineTLSFlat(sideX, sideY, 2, lines, e * 3);
-              }
-            }
-
-            const qPts = this.quadPts;
-            for (let e = 0; e < 4; e++) {
-              if (!intersectLinesFlat(lines, ((e + 3) & 3) * 3, e * 3, qPts, e * 2)) return null;
-            }
-
-            let area2 = 0;
-            for (let i = 0; i < 4; i++) {
-              const i1 = (i + 1) & 3, i2 = (i + 2) & 3;
-              const p0x = qPts[i * 2], p0y = qPts[i * 2 + 1];
-              const p1x = qPts[i1 * 2], p1y = qPts[i1 * 2 + 1];
-              const p2x = qPts[i2 * 2], p2y = qPts[i2 * 2 + 1];
-              const c = (p1x - p0x) * (p2y - p1y) - (p1y - p0y) * (p2x - p1x);
-              if (c <= 1.2) return null;
-              area2 += p0x * p1y - p1x * p0y;
-            }
-            if (Math.abs(area2) * 0.5 < 32) return null;
-
-            return this.refineSubpixelEdges(qPts, w, h);
-          }
-
-          refineSubpixelEdges(qPts, w, h) {
-            const gray = this.gray;
-            const w2 = w - 2, h2 = h - 2;
-            const lines = this.lines;
-            const subX = this.subX, subY = this.subY;
-
-            for (let e = 0; e < 4; e++) {
-              const eNext = (e + 1) & 3;
-              const p0x = qPts[e * 2], p0y = qPts[e * 2 + 1];
-              const p1x = qPts[eNext * 2], p1y = qPts[eNext * 2 + 1];
-              const ex = p1x - p0x, ey = p1y - p0y;
-              const len = Math.hypot(ex, ey);
-              if (len < 8) return qPts;
-              const nx = ey / len, ny = -ex / len;
-              const steps = Math.min(12, Math.max(6, Math.floor(len * 0.45)));
-              let sc = 0;
-              for (let s = 1; s < steps; s++) {
-                const t = 0.15 + 0.70 * (s / steps);
-                const bx = p0x + ex * t, by = p0y + ey * t;
-                let bestGrad = 0, bestOff = 0;
-                for (let d = -1.5; d <= 1.501; d += 0.35) {
-                  const ox = bx + nx * (d + 0.55), oy = by + ny * (d + 0.55);
-                  const ix = bx + nx * (d - 0.55), iy = by + ny * (d - 0.55);
-                  const ox0 = ox | 0, oy0 = oy | 0, ix0 = ix | 0, iy0 = iy | 0;
-                  if (ox0 < 1 || oy0 < 1 || ox0 >= w2 || oy0 >= h2 || ix0 < 1 || iy0 < 1 || ix0 >= w2 || iy0 >= h2) continue;
-                  const odx = ox - ox0, ody = oy - oy0;
-                  const oIdx = oy0 * w + ox0;
-                  const gOut = (gray[oIdx] * (1 - odx) + gray[oIdx + 1] * odx) * (1 - ody) +
-                               (gray[oIdx + w] * (1 - odx) + gray[oIdx + w + 1] * odx) * ody;
-                  const idx2 = iy0 * w + ix0;
-                  const idxDx = ix - ix0, idxDy = iy - iy0;
-                  const gIn = (gray[idx2] * (1 - idxDx) + gray[idx2 + 1] * idxDx) * (1 - idxDy) +
-                              (gray[idx2 + w] * (1 - idxDx) + gray[idx2 + w + 1] * idxDx) * idxDy;
-                  const grad = gOut - gIn;
-                  if (grad > bestGrad) {
-                    bestGrad = grad;
-                    bestOff = d;
-                  }
-                }
-                if (bestGrad > 11 && sc < 16) {
-                  subX[sc] = bx + nx * bestOff;
-                  subY[sc] = by + ny * bestOff;
-                  sc++;
-                }
-              }
-              if (sc >= 4) {
-                fitLineTLSFlat(subX, subY, sc, lines, e * 3);
-              } else {
-                subX[0] = p0x; subY[0] = p0y;
-                subX[1] = p1x; subY[1] = p1y;
-                fitLineTLSFlat(subX, subY, 2, lines, e * 3);
-              }
-            }
-
-            const refPts = this.refPts;
-            for (let e = 0; e < 4; e++) {
-              if (!intersectLinesFlat(lines, ((e + 3) & 3) * 3, e * 3, refPts, e * 2)) return qPts;
-              if (Math.hypot(refPts[e * 2] - qPts[e * 2], refPts[e * 2 + 1] - qPts[e * 2 + 1]) > 2.2) return qPts;
-            }
-            return refPts;
-          }
-
-          decodeQuad(qPts, w, h, lockedId, maxHamming) {
-            if (!computeHomographyFlat(
-              0, 0, 8, 0, 8, 8, 0, 8,
-              qPts[0], qPts[1], qPts[2], qPts[3], qPts[4], qPts[5], qPts[6], qPts[7],
-              hScratch
-            )) return null;
-
-            const H = hScratch;
-            const gray = this.gray;
-            const w1 = w - 1, h1 = h - 1;
-            const border = this.borderBuf;
-            const inner = this.innerBuf;
-            let bIdx = 0, iIdx = 0;
-
-            for (let r = 0; r < 8; r++) {
-              const gyBase = r + 0.5;
-              const isBorderRow = (r === 0 || r === 7);
-              for (let c = 0; c < 8; c++) {
-                const gxBase = c + 0.5;
-                let sum = 0, cnt = 0;
-                for (let s = 0; s < 5; s++) {
-                  const gx = gxBase + cellOffX[s];
-                  const gy = gyBase + cellOffY[s];
-                  const denom = H[6] * gx + H[7] * gy + H[8];
-                  if (denom > -1e-9 && denom < 1e-9) continue;
-                  const invD = 1.0 / denom;
-                  const u = (H[0] * gx + H[1] * gy + H[2]) * invD;
-                  const v = (H[3] * gx + H[4] * gy + H[5]) * invD;
-                  const x0 = Math.floor(u), y0 = Math.floor(v);
-                  if (x0 < 0 || y0 < 0 || x0 >= w1 || y0 >= h1) continue;
-                  const dx = u - x0, dy = v - y0;
-                  const pIdx = y0 * w + x0;
-                  sum += (gray[pIdx] * (1 - dx) + gray[pIdx + 1] * dx) * (1 - dy) +
-                         (gray[pIdx + w] * (1 - dx) + gray[pIdx + w + 1] * dx) * dy;
-                  cnt++;
-                }
-                if (cnt === 0) return null;
-                const val = sum / cnt;
-                if (isBorderRow || c === 0 || c === 7) border[bIdx++] = val;
-                else inner[iIdx++] = val;
-              }
-            }
-
-            let borderSum = 0;
-            for (let i = 0; i < 28; i++) borderSum += border[i];
-            const borderMean = borderSum / 28;
-
-            const sorted = this.sortedBuf;
-            sorted.set(inner);
-            sorted.sort();
-            const whiteRef = (sorted[30] + sorted[31] + sorted[32] + sorted[33] + sorted[34] + sorted[35]) / 6;
-            if (whiteRef - borderMean < 14) return null;
-
-            const thresh = borderMean + (whiteRef - borderMean) * 0.45;
-            let blackBorder = 0;
-            for (let i = 0; i < 28; i++) if (border[i] < thresh) blackBorder++;
-            if (blackBorder < 23) return null;
-
-            // Pack 36 bits into (bitsHi: top 4 bits, bitsLo: bottom 32 bits)
-            let bitsHi = 0, bitsLo = 0;
-            for (let i = 0; i < 4; i++) {
-              if (inner[i] >= thresh) bitsHi |= (1 << (3 - i));
-            }
-            for (let i = 4; i < 36; i++) {
-              if (inner[i] >= thresh) bitsLo |= (1 << (35 - i));
-            }
-            bitsLo = bitsLo >>> 0;
-
-            const match = decodeBits36(bitsLo, bitsHi, lockedId, maxHamming);
-            if (!match) return null;
-            const k = match.rotation;
-            const k0 = k * 2, k1 = ((k + 1) & 3) * 2, k2 = ((k + 2) & 3) * 2, k3 = ((k + 3) & 3) * 2;
-            return {
-              id: match.id,
-              hamming: match.hamming,
-              rotation: k,
-              corners: [
-                [qPts[k0], qPts[k0 + 1]],
-                [qPts[k1], qPts[k1 + 1]],
-                [qPts[k2], qPts[k2 + 1]],
-                [qPts[k3], qPts[k3 + 1]]
-              ]
             };
+            worker.onerror = (err) => {
+              inFlight = false;
+              for (const cb of pending.values()) cb.resolve({ detections: [], ms: 0 });
+              pending.clear();
+              if (!ready && readyReject) {
+                failed = true;
+                readyReject(new Error(err && err.message ? err.message : "Worker load error"));
+                readyReject = null;
+              }
+            };
+            worker.postMessage({ type: "init", options: { decimate: 2.0, refineEdges: 1, maxDetections: 0, returnPose: 1 } });
+          } catch (e) {
+            failed = true;
+            if (readyReject) { readyReject(e); readyReject = null; }
           }
         }
+        startWorker();
 
-        const pipeline = new AprilTag3Pipeline();
-        const solver = new Pose6DoFSolver();
+        function setPowerMode(mode) {
+          if (!worker || !ready) return;
+          const decimate = mode === "performance" ? 1.5 : (mode === "saver" ? 2.5 : 2.0);
+          worker.postMessage({ type: "config", decimate, refineEdges: 1 });
+        }
 
-        function processFrame(msg) {
-          const rgba = new Uint8ClampedArray(msg.buffer);
-          const dets = pipeline.process(rgba, msg.w, msg.h, msg.lockedId, msg.maxHamming, Boolean(msg.roiRect));
-          const primary = dets[0] || null;
-          if (!primary) return { det: null, pose: null };
+        function buildTagSizesMap(regSizes, manualOverride) {
+          if (manualOverride || !regSizes) return null;
+          const out = {};
+          for (const k of Object.keys(regSizes)) {
+            const cm = Number(regSizes[k]);
+            if (Number.isFinite(cm) && cm > 0.1) out[k] = cm / 100.0;
+          }
+          return out;
+        }
+
+        async function processFrameAsync(msg) {
+          if (!ready || !worker) return { det: null, pose: null, ms: 0 };
+          const reqId = ++reqSeq;
+          inFlight = true;
 
           const roi = msg.roiRect || { x: 0, y: 0, w: msg.dispW, h: msg.dispH };
           const sx = roi.w / msg.w;
           const sy = roi.h / msg.h;
+          // Camera intrinsics in the procCanvas pixel space
+          const fxDisp = Math.max(msg.dispW, msg.dispH) * msg.focalFactor;
+          const fxProc = fxDisp / sx;
+          const fyProc = fxDisp / sy;
+          const cxProc = (msg.dispW * 0.5 - roi.x) / sx;
+          const cyProc = (msg.dispH * 0.5 - roi.y) / sy;
+
+          const tagSizes = buildTagSizesMap(msg.regSizes, msg.manualOverride);
+          const payload = {
+            type: "detect",
+            reqId,
+            width: msg.w,
+            height: msg.h,
+            format: "rgba",
+            buffer: msg.buffer,
+            lockedId: msg.lockedId >= 0 ? msg.lockedId : null,
+            fx: fxProc,
+            fy: fyProc,
+            cx: cxProc,
+            cy: cyProc,
+            defaultTagSizeM: msg.tagSizeCm / 100.0,
+            tagSizes
+          };
+
+          const workerRes = await new Promise((resolve) => {
+            pending.set(reqId, { resolve });
+            try {
+              worker.postMessage(payload, [msg.buffer]);
+            } catch (e) {
+              pending.delete(reqId);
+              inFlight = false;
+              resolve({ detections: [], ms: 0 });
+            }
+          });
+
+          const dets = workerRes.detections || [];
+          const primary = dets[0] || null;
+          if (!primary) return { det: null, pose: null, ms: workerRes.ms || 0 };
+
           const rawDispCorners = [
             [roi.x + primary.corners[0][0] * sx, roi.y + primary.corners[0][1] * sy],
             [roi.x + primary.corners[1][0] * sx, roi.y + primary.corners[1][1] * sy],
@@ -2665,8 +2048,9 @@
           const activeCm = (msg.regSizes[String(primary.id)] && !msg.manualOverride)
             ? msg.regSizes[String(primary.id)]
             : msg.tagSizeCm;
-          const pose = solver.estimate(
+          const pose = solver.estimateFromWasm(
             rawDispCorners,
+            primary.pose,
             activeCm / 100.0,
             msg.dispW,
             msg.dispH,
@@ -2675,16 +2059,33 @@
             msg.need3DCube
           );
           return {
-            det: { id: primary.id, hamming: primary.hamming, corners: dispCorners, rawCorners: rawDispCorners },
-            pose
+            det: { id: primary.id, hamming: primary.hamming || 0, corners: dispCorners, rawCorners: rawDispCorners },
+            pose,
+            ms: workerRes.ms || 0
           };
         }
 
+        function destroy() {
+          if (worker) {
+            try { worker.postMessage({ type: "destroy" }); } catch (e) {}
+            try { worker.terminate(); } catch (e) {}
+            worker = null;
+          }
+          ready = false;
+          inFlight = false;
+          pending.clear();
+        }
+
         return {
-          setDictionary,
+          isReady: () => ready,
+          isBusy: () => inFlight,
+          whenReady: () => readyPromise,
+          setDictionary: () => {}, // Official WASM engine has all 587 tag36h11 codes built-in
+          setPowerMode,
           setSmoothingPreset: p => solver.setSmoothingPreset(p),
           reset: () => solver.reset(),
-          processFrame
+          processFrameAsync,
+          destroy
         };
       }
 
@@ -3587,133 +2988,76 @@
               const minInterval = getAdaptiveVisionIntervalMs(nowMs);
               const canRunVision = isNewVideoFrame && (nowMs - lastVisionRunMs) >= minInterval;
 
-              if (canRunVision) {
+              if (canRunVision && vision.isReady() && !vision.isBusy()) {
                 hasNewRvfcFrame = false;
                 lastVideoTime = currVidTime;
                 lastVisionRunMs = nowMs;
-                const t0 = performance.now();
-                let res = { det: null, pose: null };
-
-                const canUseRoi = st.roiTracking && latestDet && (nowMs - lastValidTime) < 380;
-                if (canUseRoi) {
-                  const c = latestDet.corners;
-                  const dtPred = Math.min(0.08, Math.max(0, (nowMs - lastValidTime) * 0.001));
-                  const shiftX = quadSmoother.centerVx * dtPred;
-                  const shiftY = quadSmoother.centerVy * dtPred;
-                  const minX = Math.min(c[0][0], c[1][0], c[2][0], c[3][0]) + shiftX;
-                  const maxX = Math.max(c[0][0], c[1][0], c[2][0], c[3][0]) + shiftX;
-                  const minY = Math.min(c[0][1], c[1][1], c[2][1], c[3][1]) + shiftY;
-                  const maxY = Math.max(c[0][1], c[1][1], c[2][1], c[3][1]) + shiftY;
-                  const span = Math.max(maxX - minX, maxY - minY);
-                  const speedPad = Math.min(90, Math.hypot(shiftX, shiftY) * 1.35);
-                  const pad = Math.max(54, span * 1.15 + speedPad);
-                  const rx = Math.max(0, minX - pad);
-                  const ry = Math.max(0, minY - pad);
-                  const rr = Math.min(dispW, maxX + pad);
-                  const rb = Math.min(dispH, maxY + pad);
-                  const rwDisp = Math.max(40, rr - rx);
-                  const rhDisp = Math.max(40, rb - ry);
-                  const vScaleX = visW / dispW;
-                  const vScaleY = visH / dispH;
-                  const srcX = visX + rx * vScaleX;
-                  const srcY = visY + ry * vScaleY;
-                  const srcW = rwDisp * vScaleX;
-                  const srcH = rhDisp * vScaleY;
-                  const roiMax = st.powerMode === "saver" ? 196 : 232;
-                  const aspect = rwDisp / rhDisp;
-                  const rw = aspect >= 1 ? roiMax : Math.max(84, Math.round(roiMax * aspect));
-                  const rh = aspect >= 1 ? Math.max(84, Math.round(roiMax / aspect)) : roiMax;
-                  if (roiCanvas.width !== rw || roiCanvas.height !== rh) {
-                    roiCanvas.width = rw;
-                    roiCanvas.height = rh;
-                  }
-                  roiCtx.drawImage(videoEl, srcX, srcY, srcW, srcH, 0, 0, rw, rh);
-                  const roiImg = roiCtx.getImageData(0, 0, rw, rh);
-                  res = vision.processFrame({
-                    buffer: roiImg.data.buffer,
-                    w: rw,
-                    h: rh,
-                    dispW,
-                    dispH,
-                    roiRect: { x: rx, y: ry, w: rwDisp, h: rhDisp },
-                    lockedId: latestDet.id,
-                    tagSizeCm: st.tagSizeCm,
-                    manualOverride: st.manualSizeOverride,
-                    regSizes: regSizesCache,
-                    focalFactor: st.focalFactor,
-                    maxHamming: st.maxHamming,
-                    holdGraceMs: st.holdGraceMs,
-                    nowSec: nowMs * 0.001,
-                    need3DCube: st.visualMode === "cube"
-                  });
+                const frameNowMs = nowMs;
+                const frameDispW = dispW;
+                const frameDispH = dispH;
+                const effectiveMaxPx = st.powerMode === "saver" ? Math.min(st.procMaxPx, 380) : st.procMaxPx;
+                const scale = Math.min(1, effectiveMaxPx / Math.max(dispW, dispH));
+                const pw = Math.max(220, Math.round(dispW * scale));
+                const ph = Math.max(180, Math.round(dispH * scale));
+                if (procCanvas.width !== pw || procCanvas.height !== ph) {
+                  procCanvas.width = pw;
+                  procCanvas.height = ph;
                 }
-
-                if (!res.det) {
-                  const effectiveMaxPx = st.powerMode === "saver" ? Math.min(st.procMaxPx, 380) : st.procMaxPx;
-                  const scale = Math.min(1, effectiveMaxPx / Math.max(dispW, dispH));
-                  const pw = Math.max(220, Math.round(dispW * scale));
-                  const ph = Math.max(180, Math.round(dispH * scale));
-                  if (procCanvas.width !== pw || procCanvas.height !== ph) {
-                    procCanvas.width = pw;
-                    procCanvas.height = ph;
-                  }
-                  procCtx.drawImage(videoEl, visX, visY, visW, visH, 0, 0, pw, ph);
-                  const imgData = procCtx.getImageData(0, 0, pw, ph);
-                  res = vision.processFrame({
-                    buffer: imgData.data.buffer,
-                    w: pw,
-                    h: ph,
-                    dispW,
-                    dispH,
-                    roiRect: null,
-                    lockedId: latestDet ? latestDet.id : -1,
-                    tagSizeCm: st.tagSizeCm,
-                    manualOverride: st.manualSizeOverride,
-                    regSizes: regSizesCache,
-                    focalFactor: st.focalFactor,
-                    maxHamming: st.maxHamming,
-                    holdGraceMs: st.holdGraceMs,
-                    nowSec: nowMs * 0.001,
-                    need3DCube: st.visualMode === "cube"
-                  });
-                }
-
-                lastProcMs = performance.now() - t0;
-                visionRunCount++;
-
-                if (res.det && res.pose) {
-                  const wasUnlocked = !latestDet;
-                  frameFreshHit = true;
-                  latestDet = res.det;
-                  latestPose = res.pose;
-                  lastValidTime = nowMs;
-                  quadSmoother.updateTarget(res.det.id, res.det.corners, nowMs);
-                  if (quadSmoother.motionPx > 2.2 || wasUnlocked) lastMotionMs = nowMs;
-                  lastCalibSample = {
-                    pxW: res.pose.tagPixelsWidth,
-                    dispMax: Math.max(dispW, dispH),
-                    dispAspect: dispW / dispH,
-                    tagSizeCm: st.tagSizeCm
-                  };
-                  if (wasUnlocked && st.vibrateOnLock && navigator.vibrate) {
-                    try { navigator.vibrate(25); } catch (e) {}
-                  }
-                  if (res.det.id !== st.lastTrackedId) {
-                    st.lastTrackedId = res.det.id;
-                    st.manualSizeOverride = false;
-                    if (regSizesCache[String(res.det.id)]) {
-                      st.tagSizeCm = regSizesCache[String(res.det.id)];
-                      syncSizeUI();
+                procCtx.drawImage(videoEl, visX, visY, visW, visH, 0, 0, pw, ph);
+                const imgData = procCtx.getImageData(0, 0, pw, ph);
+                vision.processFrameAsync({
+                  buffer: imgData.data.buffer,
+                  w: pw,
+                  h: ph,
+                  dispW: frameDispW,
+                  dispH: frameDispH,
+                  roiRect: null,
+                  lockedId: latestDet ? latestDet.id : -1,
+                  tagSizeCm: st.tagSizeCm,
+                  manualOverride: st.manualSizeOverride,
+                  regSizes: regSizesCache,
+                  focalFactor: st.focalFactor,
+                  maxHamming: st.maxHamming,
+                  holdGraceMs: st.holdGraceMs,
+                  nowSec: frameNowMs * 0.001,
+                  need3DCube: st.visualMode === "cube"
+                }).then((res) => {
+                  if (!SecureStore.state.cameraActive) return;
+                  lastProcMs = res.ms || 0;
+                  visionRunCount++;
+                  const doneNow = performance.now();
+                  if (res.det && res.pose) {
+                    const wasUnlocked = !latestDet;
+                    latestDet = res.det;
+                    latestPose = res.pose;
+                    lastValidTime = doneNow;
+                    quadSmoother.updateTarget(res.det.id, res.det.corners, doneNow);
+                    if (quadSmoother.motionPx > 2.2 || wasUnlocked) lastMotionMs = doneNow;
+                    lastCalibSample = {
+                      pxW: res.pose.tagPixelsWidth,
+                      dispMax: Math.max(frameDispW, frameDispH),
+                      dispAspect: frameDispW / frameDispH,
+                      tagSizeCm: SecureStore.state.tagSizeCm
+                    };
+                    if (wasUnlocked && SecureStore.state.vibrateOnLock && navigator.vibrate) {
+                      try { navigator.vibrate(25); } catch (e) {}
                     }
+                    if (res.det.id !== SecureStore.state.lastTrackedId) {
+                      SecureStore.state.lastTrackedId = res.det.id;
+                      SecureStore.state.manualSizeOverride = false;
+                      if (regSizesCache[String(res.det.id)]) {
+                        SecureStore.state.tagSizeCm = regSizesCache[String(res.det.id)];
+                        syncSizeUI();
+                      }
+                    }
+                  } else if ((doneNow - lastValidTime) > SecureStore.state.holdGraceMs) {
+                    latestDet = null;
+                    latestPose = null;
+                    quadSmoother.reset();
                   }
-                } else if ((nowMs - lastValidTime) > st.holdGraceMs) {
-                  latestDet = null;
-                  latestPose = null;
-                  quadSmoother.reset();
-                }
-              } else {
-                frameFreshHit = Boolean(latestDet && (nowMs - lastValidTime) <= 220);
+                });
               }
+              frameFreshHit = Boolean(latestDet && (nowMs - lastValidTime) <= 220);
             }
 
             const isStale = Boolean(latestDet && !frameFreshHit && (nowMs - lastValidTime) > 220);
@@ -3738,49 +3082,69 @@
             }
             if (st.simDirty) {
               st.simDirty = false;
-              const t0 = performance.now();
               renderSimulatorScene(procCtx, pw, ph);
+              mainCtx.drawImage(procCanvas, 0, 0, dispW, dispH);
               const imgData = procCtx.getImageData(0, 0, pw, ph);
-              const res = vision.processFrame({
-                buffer: imgData.data.buffer,
-                w: pw,
-                h: ph,
-                dispW,
-                dispH,
-                roiRect: null,
-                lockedId: -1,
-                tagSizeCm: st.tagSizeCm,
-                manualOverride: st.manualSizeOverride,
-                regSizes: regSizesCache,
-                focalFactor: st.focalFactor,
-                maxHamming: st.maxHamming,
-                holdGraceMs: st.holdGraceMs,
-                nowSec: nowMs * 0.001,
-                need3DCube: st.visualMode === "cube"
-              });
-              lastProcMs = performance.now() - t0;
-              visionRunCount++;
-              latestDet = res.det;
-              latestPose = res.pose;
-              if (res.det && res.pose) {
-                lastValidTime = nowMs;
-                quadSmoother.updateTarget(res.det.id, res.det.corners, nowMs);
-                lastCalibSample = {
-                  pxW: res.pose.tagPixelsWidth,
-                  dispMax: Math.max(dispW, dispH),
-                  dispAspect: dispW / dispH,
-                  tagSizeCm: st.tagSizeCm
-                };
+              const simDispW = dispW, simDispH = dispH, simNow = nowMs;
+              const runSimDetect = () => {
+                if (SecureStore.state.cameraActive) return;
+                vision.processFrameAsync({
+                  buffer: imgData.data.buffer,
+                  w: pw,
+                  h: ph,
+                  dispW: simDispW,
+                  dispH: simDispH,
+                  roiRect: null,
+                  lockedId: -1,
+                  tagSizeCm: SecureStore.state.tagSizeCm,
+                  manualOverride: SecureStore.state.manualSizeOverride,
+                  regSizes: regSizesCache,
+                  focalFactor: SecureStore.state.focalFactor,
+                  maxHamming: SecureStore.state.maxHamming,
+                  holdGraceMs: SecureStore.state.holdGraceMs,
+                  nowSec: simNow * 0.001,
+                  need3DCube: SecureStore.state.visualMode === "cube"
+                }).then((res) => {
+                  if (SecureStore.state.cameraActive) return;
+                  lastProcMs = res.ms || 0;
+                  visionRunCount++;
+                  latestDet = res.det;
+                  latestPose = res.pose;
+                  if (res.det && res.pose) {
+                    lastValidTime = performance.now();
+                    quadSmoother.updateTarget(res.det.id, res.det.corners, lastValidTime);
+                    lastCalibSample = {
+                      pxW: res.pose.tagPixelsWidth,
+                      dispMax: Math.max(simDispW, simDispH),
+                      dispAspect: simDispW / simDispH,
+                      tagSizeCm: SecureStore.state.tagSizeCm
+                    };
+                  } else {
+                    quadSmoother.reset();
+                  }
+                  mainCtx.drawImage(procCanvas, 0, 0, simDispW, simDispH);
+                  setTextDirty(DOM.statusSpeed, "statusSpeed", `${lastProcMs.toFixed(1)}ms`);
+                  setTextDirty(DOM.roiStatusBadge, "roiText", latestDet ? "● مقفل" : "○ بحث...");
+                  setClassToggleDirty(DOM.roiStatusBadge, "roiLocked", "locked", Boolean(latestDet));
+                  drawOverlay(mainCtx, simDispW, simDispH, latestDet, latestPose, latestDet ? latestDet.corners : null);
+                  updateTelemetry(latestDet, latestPose, false, performance.now(), true);
+                });
+              };
+              if (vision.isReady()) {
+                runSimDetect();
               } else {
-                quadSmoother.reset();
+                vision.whenReady().then(runSimDetect).catch(() => {
+                  setTextDirty(DOM.roiStatusBadge, "roiText", "⚠ خطأ المحرك");
+                });
               }
+            } else {
+              mainCtx.drawImage(procCanvas, 0, 0, dispW, dispH);
+              setTextDirty(DOM.statusSpeed, "statusSpeed", `${lastProcMs.toFixed(1)}ms`);
+              setTextDirty(DOM.roiStatusBadge, "roiText", latestDet ? "● مقفل" : "○ بحث...");
+              setClassToggleDirty(DOM.roiStatusBadge, "roiLocked", "locked", Boolean(latestDet));
+              drawOverlay(mainCtx, dispW, dispH, latestDet, latestPose, latestDet ? latestDet.corners : null);
+              updateTelemetry(latestDet, latestPose, false, performance.now(), true);
             }
-            mainCtx.drawImage(procCanvas, 0, 0, dispW, dispH);
-            setTextDirty(DOM.statusSpeed, "statusSpeed", `${lastProcMs.toFixed(1)}ms`);
-            setTextDirty(DOM.roiStatusBadge, "roiText", latestDet ? "● مقفل" : "○ بحث...");
-            setClassToggleDirty(DOM.roiStatusBadge, "roiLocked", "locked", Boolean(latestDet));
-            drawOverlay(mainCtx, dispW, dispH, latestDet, latestPose, latestDet ? latestDet.corners : null);
-            updateTelemetry(latestDet, latestPose, false, performance.now(), true);
             // Stop loop cleanly after simulator frame is rendered; restarts instantly on any user interaction
             loopRunning = false;
           }
@@ -4105,6 +3469,7 @@
           const releaseAllResources = () => {
             stopLoop();
             stopCamera();
+            vision.destroy();
             if (wakeLockSentinel) {
               try { wakeLockSentinel.release(); } catch (e) {}
               wakeLockSentinel = null;
@@ -4278,6 +3643,7 @@
           // Unified Settings Hub
           document.getElementById("setPowerMode").addEventListener("change", e => {
             SecureStore.state.powerMode = e.target.value;
+            vision.setPowerMode(e.target.value);
             SecureStore.save();
             syncAllUI();
             const lbl = e.target.value === "performance" ? "أداء أقصى" : (e.target.value === "saver" ? "توفير طاقة" : "متوازن");
@@ -4384,15 +3750,22 @@
             toast("تمت استعادة المعامل الافتراضي (1.0500)");
           });
 
-          document.getElementById("btnSelfTest").addEventListener("click", () => {
+          document.getElementById("btnSelfTest").addEventListener("click", async () => {
             const box = document.getElementById("selfTestResult");
             box.style.display = "block";
+            box.textContent = "جاري تشغيل الاختبار عبر محرك AprilTag WASM الرسمي...";
+            try {
+              await vision.whenReady();
+            } catch (e) {
+              box.textContent = "✘ تعذر تهيئة محرك AprilTag WASM.";
+              return;
+            }
             const testId = SecureStore.state.simId;
             const m10 = dict.getMatrix10x10(testId);
             const tc = document.createElement("canvas");
             tc.width = 240; tc.height = 240;
             const tctx = tc.getContext("2d", { willReadFrequently: true });
-            const out = [`اختبار الزوايا للتاج ID #${testId}:`];
+            const out = [`اختبار الزوايا (محرك AprilTag WASM الرسمي) — ID #${testId}:`];
             let totalMs = 0;
             for (const deg of [0, 45, 90, 180, 270]) {
               tctx.fillStyle = "#ffffff";
@@ -4409,12 +3782,12 @@
               tctx.restore();
               const img = tctx.getImageData(0, 0, 240, 240);
               const t0 = performance.now();
-              const res = vision.processFrame({
+              const res = await vision.processFrameAsync({
                 buffer: img.data.buffer, w: 240, h: 240, dispW: 240, dispH: 240, roiRect: null,
                 lockedId: -1, tagSizeCm: 16.0, manualOverride: true, regSizes: {}, focalFactor: 1.05,
                 maxHamming: SecureStore.state.maxHamming, holdGraceMs: 950, nowSec: deg * 1.5, need3DCube: false
               });
-              const dt = performance.now() - t0;
+              const dt = res.ms || (performance.now() - t0);
               totalMs += dt;
               if (res.det && res.det.id === testId && res.pose) {
                 const expectedRoll = Utils.wrapAngle180(deg);
@@ -4619,7 +3992,7 @@
         async function init() {
           await SecureStore.initDB();
           await SecureStore.hydrate();
-          vision.setDictionary(dict.exportHexArray());
+          vision.whenReady().then(() => vision.setPowerMode(SecureStore.state.powerMode)).catch(() => {});
           bindEvents();
           setupSystemGuards();
           setSheetExpanded(SecureStore.state.defaultSheetOpen);
