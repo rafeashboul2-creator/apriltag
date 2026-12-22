@@ -9,7 +9,7 @@
  *   { type: 'destroy' }
  *
  * Message Contract (Worker -> Main Thread):
- *   { type: 'ready', version: 'tag36h11-wasm-1.1.0' }
+ *   { type: 'ready', version: 'tag36h11-wasm-1.1.1' }
  *   { type: 'result', reqId, detections: [{ id, corners, center, pose }], ms }
  *   { type: 'error', reqId?, message }
  */
@@ -20,7 +20,7 @@ if (typeof importScripts === 'function') {
 }
 
 (function () {
-  const WORKER_VERSION = 'tag36h11-wasm-1.1.0';
+  const WORKER_VERSION = 'tag36h11-wasm-1.1.1';
   const BUILTIN_PRELOAD_IDS = 30;
   const textDecoder = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8') : null;
 
@@ -87,17 +87,27 @@ if (typeof importScripts === 'function') {
       defaultTagSizeM = def;
     }
     const ov = overrides && typeof overrides === 'object' ? overrides : null;
+    const targetForId = (id) => {
+      if (ov && Object.prototype.hasOwnProperty.call(ov, id)) {
+        const s = Number(ov[id]);
+        if (Number.isFinite(s) && s > 0.001 && s <= 50) return s;
+      }
+      return defaultTagSizeM;
+    };
     for (let id = 0; id < BUILTIN_PRELOAD_IDS; id++) {
-      const s = (ov && Number.isFinite(Number(ov[id])) && Number(ov[id]) > 0.001)
-        ? Number(ov[id])
-        : defaultTagSizeM;
-      applyTagSize(id, s);
+      applyTagSize(id, targetForId(id));
+    }
+    // Refresh any ID >= 30 previously configured (e.g. detected earlier or removed from overrides)
+    for (const id of configuredTagSizes.keys()) {
+      if (id >= BUILTIN_PRELOAD_IDS) {
+        applyTagSize(id, targetForId(id));
+      }
     }
     if (ov) {
       for (const k of Object.keys(ov)) {
         const id = Number(k);
         const s = Number(ov[k]);
-        if (Number.isInteger(id) && id >= 0 && id < 587 && Number.isFinite(s) && s > 0.001) {
+        if (Number.isInteger(id) && id >= 0 && id < 587 && Number.isFinite(s) && s > 0.001 && s <= 50) {
           applyTagSize(id, s);
         }
       }
@@ -175,9 +185,18 @@ if (typeof importScripts === 'function') {
           // Pre-register this ID for subsequent frames so future frames need zero scaling
           applyTagSize(d.id, targetSize);
         }
+        // Official apriltag_wasm serializes R transposed (column-major); normalize to standard row-major R_tag_to_cam.
+        const rawR = d.pose.R;
+        const R = (rawR.length === 3 && Array.isArray(rawR[0]) && Array.isArray(rawR[1]) && Array.isArray(rawR[2]))
+          ? [
+              [rawR[0][0], rawR[1][0], rawR[2][0]],
+              [rawR[0][1], rawR[1][1], rawR[2][1]],
+              [rawR[0][2], rawR[1][2], rawR[2][2]]
+            ]
+          : rawR;
         pose = {
           size: targetSize,
-          R: d.pose.R,
+          R,
           t: [d.pose.t[0] * scale, d.pose.t[1] * scale, d.pose.t[2] * scale],
           e: Number(d.pose.e) || 0
         };

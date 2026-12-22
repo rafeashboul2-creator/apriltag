@@ -940,21 +940,26 @@
     /* Print Mount */
     #printMount { display: none; }
     @media print {
-      body * { visibility: hidden; }
-      #printMount, #printMount * { visibility: visible; }
+      html, body {
+        height: auto !important;
+        width: auto !important;
+        overflow: visible !important;
+        display: block !important;
+        background: #ffffff !important;
+      }
+      body > *:not(#printMount) { display: none !important; }
       #printMount {
-        display: block;
-        position: absolute;
-        left: 0;
-        top: 0;
+        display: block !important;
+        position: static;
         width: 210mm;
       }
       .print-page {
         width: 210mm;
         height: 297mm;
         page-break-after: always;
+        break-after: page;
       }
-      .print-page:last-child { page-break-after: auto; }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
       @page { size: A4 portrait; margin: 0; }
     }
   </style>
@@ -1144,18 +1149,8 @@
       </div>
       <div class="setting-row">
         <div class="setting-info">
-          <span class="setting-name">التتبع الموضعي السريع (ROI Lock)</span>
-          <span class="setting-desc">يركّز المعالجة حول التاج المقفل مع توقع الحركة لرفع السرعة والمدى</span>
-        </div>
-        <label class="switch">
-          <input id="chkRoiTracking" type="checkbox" checked />
-          <span class="slider-round"></span>
-        </label>
-      </div>
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-name">دقة البحث الشامل</span>
-          <span class="setting-desc">دقة المسح قبل قفل التاج (440px مثالي للسرعة)</span>
+          <span class="setting-name">دقة المعالجة</span>
+          <span class="setting-desc">دقة صورة الكشف (440px مثالي للسرعة)</span>
         </div>
         <select id="setProcRes" class="compact-ctrl">
           <option value="360">360px (سرعة قصوى)</option>
@@ -1173,17 +1168,6 @@
           <option value="instant">فوري مباشر (100%)</option>
           <option value="balanced" selected>سلس متوازن (افتراضي)</option>
           <option value="ultra">ثبات فائق</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-name">تصحيح أخطاء القراءة (Hamming)</span>
-          <span class="setting-desc">تسامح قراءة البتات في الإضاءة الضعيفة</span>
-        </div>
-        <select id="setMaxHamming" class="compact-ctrl">
-          <option value="1">1 بت (صارم جداً)</option>
-          <option value="2" selected>2 بت (متوازن)</option>
-          <option value="3">3 بت (مسافات بعيدة)</option>
         </select>
       </div>
       <div class="setting-row">
@@ -1337,24 +1321,15 @@
       <div class="card-header">
         <div class="card-title">
           <span class="card-icon-badge"><svg class="lucide" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
-          <span id="dictCardTitle">قاموس الأكواد (tag36h11)</span>
+          <span id="dictCardTitle">قاموس الأكواد والاختبار (tag36h11)</span>
         </div>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-        <span>الأكواد المحمّلة: <strong id="dictCountBadge" style="color:var(--text-main);">30 كود مدمج</strong></span>
-        <span>مسافة همنغ: <strong id="hammingBadge" class="mono" style="color:var(--emerald-bright);">&gt;= 7</strong></span>
+        <span>المحرك: <strong id="dictCountBadge" style="color:var(--text-main);">587 رسمي (0–29 للطباعة)</strong></span>
+        <span>مسافة همنغ: <strong id="hammingBadge" class="mono" style="color:var(--emerald-bright);">&gt;= 11</strong></span>
       </div>
       <button id="btnSelfTest" class="btn btn-accent" style="width:100%;" type="button">اختبار ذاتي للزوايا والرقم (0° / 45° / 90° / 180° / 270°)</button>
       <div id="selfTestResult" class="mono" style="display:none; margin-top:9px; padding:9px; background:var(--bg-input); border:1px solid var(--border); border-radius:10px; font-size:11px; line-height:1.65;"></div>
-      <div class="field-row" style="margin-top:11px;">
-        <label>استيراد أكواد إضافية أو رسمية من tag36h11.c بصيغة 0x...</label>
-        <textarea id="dictImportInput" rows="2" placeholder="0x000000000d7e00984ULL, 0x00000000dda664ca7ULL, ..."></textarea>
-      </div>
-      <div style="display:flex; gap:7px;">
-        <button id="btnImportDict" class="btn" style="flex:1;" type="button">دمج الأكواد</button>
-        <button id="btnResetDict" class="btn" type="button">المدمج (ID 0-29)</button>
-      </div>
-      <div id="dictImportMsg" style="display:none; font-size:11.5px; margin-top:7px;"></div>
     </div>
 
     <!-- 6. Backup, Restore & Factory Reset -->
@@ -1382,7 +1357,7 @@
       <div id="backupStatusMsg" style="display:none; font-size:11.5px; margin-top:8px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:8px; border-top:1px solid var(--border); font-size:11px; color:var(--text-dim);">
         <span>الإصدار المنشور</span>
-        <span class="mono" style="font-weight:700; color:var(--text-muted);">v1.0.2 (Offline PWA)</span>
+        <span class="mono" style="font-weight:700; color:var(--text-muted);">v1.1.1 (Offline PWA)</span>
       </div>
     </div>
   </section>
@@ -1589,40 +1564,8 @@
       class Tag36h11Dictionary {
         constructor() {
           this.mask36 = (1n << 36n) - 1n;
-          this.codes = [];
-          this.isCustom = false;
-          this.cachedMinHamming = 11;
-          this.resetDefault();
-        }
-        resetDefault() {
           this.codes = BUILTIN_TAG36H11_HEX.map(h => BigInt(h) & this.mask36);
-          this.isCustom = false;
           this.cachedMinHamming = 11;
-        }
-        importFromText(rawText) {
-          const matches = String(rawText || "").match(/0x[0-9a-fA-F]{1,24}/g);
-          if (!matches || matches.length === 0) {
-            return { ok: false, msg: "لم يتم العثور على أكواد بصيغة 0x..." };
-          }
-          const seen = new Set();
-          const valid = [];
-          for (const hex of matches) {
-            try {
-              const val = BigInt(hex) & this.mask36;
-              if (!seen.has(val)) {
-                seen.add(val);
-                valid.push(val);
-              }
-            } catch (e) {}
-          }
-          if (valid.length === 0) return { ok: false, msg: "الأكواد المدخلة غير صالحة." };
-          this.codes = valid;
-          this.isCustom = true;
-          this.cachedMinHamming = 11;
-          return { ok: true, msg: `✔ تم تحميل ${valid.length} كود للطباعة والعرض.` };
-        }
-        exportHexArray() {
-          return this.codes.map(c => "0x" + c.toString(16).padStart(16, "0"));
         }
         getMatrix6(id) {
           const code = this.codes[id] ?? this.codes[0];
@@ -1820,19 +1763,24 @@
             const centerX = (rawCorners[0][0] + rawCorners[1][0] + rawCorners[2][0] + rawCorners[3][0]) * 0.25;
             const centerY = (rawCorners[0][1] + rawCorners[1][1] + rawCorners[2][1] + rawCorners[3][1]) * 0.25;
 
-            // Official AprilTag 3 Orthogonal-Iteration 6-DoF Pose (R, t)
-            let rawTx, rawTy, rawTz, rawPitchDeg = 0, rawYawDeg = 0;
+            // Official AprilTag 3 Orthogonal-Iteration 6-DoF Pose (normalized row-major R_tag_to_cam, t)
+            let rawTx, rawTy, rawTz, rawPitchDeg = 0, rawYawDeg = 0, rawRollDeg = null;
             if (wasmPose && Array.isArray(wasmPose.t) && wasmPose.t.length === 3 && Number.isFinite(wasmPose.t[2]) && wasmPose.t[2] > 0.02) {
               rawTx = wasmPose.t[0];
               rawTy = wasmPose.t[1];
               rawTz = wasmPose.t[2];
               if (Array.isArray(wasmPose.R) && wasmPose.R.length === 3) {
                 const R = wasmPose.R;
-                const r10 = R[0][0], r20 = R[1][0], r30 = R[2][0];
-                const r21 = R[1][1], r22 = R[1][2], r31 = R[2][1], r32 = R[2][2];
-                const sy = Math.hypot(r10, r20);
-                rawPitchDeg = (sy > 1e-6 ? Math.atan2(r31, r32) : Math.atan2(-r21, r22)) * (180 / Math.PI);
-                rawYawDeg = Math.atan2(-r30, sy) * (180 / Math.PI);
+                const sy = Math.hypot(R[0][0], R[1][0]);
+                if (sy > 1e-6) {
+                  rawPitchDeg = Math.atan2(R[2][1], R[2][2]) * (180 / Math.PI);
+                  rawYawDeg = Math.atan2(-R[2][0], sy) * (180 / Math.PI);
+                  rawRollDeg = Math.atan2(R[1][0], R[0][0]) * (180 / Math.PI);
+                } else {
+                  rawPitchDeg = Math.atan2(-R[1][2], R[1][1]) * (180 / Math.PI);
+                  rawYawDeg = Math.atan2(-R[2][0], sy) * (180 / Math.PI);
+                  rawRollDeg = 0;
+                }
                 if (rawPitchDeg > 90) rawPitchDeg -= 180;
                 else if (rawPitchDeg < -90) rawPitchDeg += 180;
                 if (rawYawDeg > 90) rawYawDeg -= 180;
@@ -1844,9 +1792,11 @@
               rawTy = ((centerY - cy) / fy) * rawTz;
             }
 
-            const topAng = Math.atan2(rawCorners[1][1] - rawCorners[0][1], rawCorners[1][0] - rawCorners[0][0]);
-            const botAng = Math.atan2(rawCorners[2][1] - rawCorners[3][1], rawCorners[2][0] - rawCorners[3][0]);
-            const rawRollDeg = Math.atan2(Math.sin(topAng) + Math.sin(botAng), Math.cos(topAng) + Math.cos(botAng)) * (180 / Math.PI);
+            if (rawRollDeg === null) {
+              const topAng = Math.atan2(rawCorners[1][1] - rawCorners[0][1], rawCorners[1][0] - rawCorners[0][0]);
+              const botAng = Math.atan2(rawCorners[2][1] - rawCorners[3][1], rawCorners[2][0] - rawCorners[3][0]);
+              rawRollDeg = Math.atan2(Math.sin(topAng) + Math.sin(botAng), Math.cos(topAng) + Math.cos(botAng)) * (180 / Math.PI);
+            }
 
             const fTx = this.filters.tx.filter(rawTx, nowSec);
             const fTy = this.filters.ty.filter(rawTy, nowSec);
@@ -1864,23 +1814,21 @@
               const sp = Math.sin(fPitch * d2r), cp = Math.cos(fPitch * d2r);
               const syaw = Math.sin(fYaw * d2r), cyaw = Math.cos(fYaw * d2r);
               const srol = Math.sin(fRoll * d2r), crol = Math.cos(fRoll * d2r);
-              const sr30 = -syaw;
-              const sr31 = cyaw * sp;
-              const sr32 = cyaw * cp;
-              const dot = crol * sr30 + srol * sr31;
-              let sr10 = crol - dot * sr30;
-              let sr11 = srol - dot * sr31;
-              let sr12 = -dot * sr32;
-              const n1s = Math.hypot(sr10, sr11, sr12) || 1;
-              sr10 /= n1s; sr11 /= n1s; sr12 /= n1s;
-              const sr20 = sr31 * sr12 - sr32 * sr11;
-              const sr21 = sr32 * sr10 - sr30 * sr12;
-              const sr22 = sr30 * sr11 - sr31 * sr10;
+              // Standard ZYX rotation matrix: R = Rz(roll) * Ry(yaw) * Rx(pitch)
+              const sr00 = crol * cyaw;
+              const sr01 = crol * syaw * sp - srol * cp;
+              const sr02 = crol * syaw * cp + srol * sp;
+              const sr10 = srol * cyaw;
+              const sr11 = srol * syaw * sp + crol * cp;
+              const sr12 = srol * syaw * cp - crol * sp;
+              const sr20 = -syaw;
+              const sr21 = cyaw * sp;
+              const sr22 = cyaw * cp;
 
               const project3D = (px, py, pz) => {
-                const X = sr10 * px + sr20 * py + sr30 * pz + fTx;
-                const Y = sr11 * px + sr21 * py + sr31 * pz + fTy;
-                const Z = Math.max(0.02, sr12 * px + sr22 * py + sr32 * pz + fTz);
+                const X = sr00 * px + sr01 * py + sr02 * pz + fTx;
+                const Y = sr10 * px + sr11 * py + sr12 * pz + fTy;
+                const Z = Math.max(0.02, sr20 * px + sr21 * py + sr22 * pz + fTz);
                 return [fx * (X / Z) + cx, fy * (Y / Z) + cy];
               };
               const cubeH = -tagSizeM * 0.85;
@@ -1892,7 +1840,7 @@
               ];
               const axisLen = tagSizeM * 0.75;
               axes2D = {
-                origin: [centerX, centerY],
+                origin: project3D(0, 0, 0),
                 x: project3D(axisLen, 0, 0),
                 y: project3D(0, axisLen, 0),
                 z: project3D(0, 0, -axisLen)
@@ -1918,12 +1866,20 @@
         let worker = null;
         let ready = false;
         let failed = false;
-        let inFlight = false;
         let reqSeq = 0;
+        let desiredPowerMode = "balanced";
+        let appliedPowerMode = null;
         const pending = new Map();
         let readyResolve = null;
         let readyReject = null;
         const readyPromise = new Promise((res, rej) => { readyResolve = res; readyReject = rej; });
+
+        function applyPowerModeIfReady() {
+          if (!worker || !ready || appliedPowerMode === desiredPowerMode) return;
+          appliedPowerMode = desiredPowerMode;
+          const decimate = desiredPowerMode === "performance" ? 1.5 : (desiredPowerMode === "saver" ? 2.5 : 2.0);
+          worker.postMessage({ type: "config", decimate, refineEdges: 1 });
+        }
 
         function startWorker() {
           if (worker || failed) return;
@@ -1934,16 +1890,15 @@
               if (!msg || !msg.type) return;
               if (msg.type === "ready") {
                 ready = true;
+                applyPowerModeIfReady();
                 if (readyResolve) { readyResolve(msg); readyResolve = null; }
               } else if (msg.type === "result") {
-                inFlight = false;
                 const cb = pending.get(msg.reqId);
                 if (cb) {
                   pending.delete(msg.reqId);
                   cb.resolve(msg);
                 }
               } else if (msg.type === "error") {
-                inFlight = false;
                 if (msg.reqId != null && pending.has(msg.reqId)) {
                   const cb = pending.get(msg.reqId);
                   pending.delete(msg.reqId);
@@ -1956,7 +1911,6 @@
               }
             };
             worker.onerror = (err) => {
-              inFlight = false;
               for (const cb of pending.values()) cb.resolve({ detections: [], ms: 0 });
               pending.clear();
               if (!ready && readyReject) {
@@ -1974,9 +1928,8 @@
         startWorker();
 
         function setPowerMode(mode) {
-          if (!worker || !ready) return;
-          const decimate = mode === "performance" ? 1.5 : (mode === "saver" ? 2.5 : 2.0);
-          worker.postMessage({ type: "config", decimate, refineEdges: 1 });
+          desiredPowerMode = (mode === "performance" || mode === "saver") ? mode : "balanced";
+          applyPowerModeIfReady();
         }
 
         function buildTagSizesMap(regSizes, manualOverride) {
@@ -1992,17 +1945,15 @@
         async function processFrameAsync(msg) {
           if (!ready || !worker) return { det: null, pose: null, ms: 0 };
           const reqId = ++reqSeq;
-          inFlight = true;
 
-          const roi = msg.roiRect || { x: 0, y: 0, w: msg.dispW, h: msg.dispH };
-          const sx = roi.w / msg.w;
-          const sy = roi.h / msg.h;
+          const sx = msg.dispW / msg.w;
+          const sy = msg.dispH / msg.h;
           // Camera intrinsics in the procCanvas pixel space
           const fxDisp = Math.max(msg.dispW, msg.dispH) * msg.focalFactor;
           const fxProc = fxDisp / sx;
           const fyProc = fxDisp / sy;
-          const cxProc = (msg.dispW * 0.5 - roi.x) / sx;
-          const cyProc = (msg.dispH * 0.5 - roi.y) / sy;
+          const cxProc = msg.w * 0.5;
+          const cyProc = msg.h * 0.5;
 
           const tagSizes = buildTagSizesMap(msg.regSizes, msg.manualOverride);
           const payload = {
@@ -2027,7 +1978,6 @@
               worker.postMessage(payload, [msg.buffer]);
             } catch (e) {
               pending.delete(reqId);
-              inFlight = false;
               resolve({ detections: [], ms: 0 });
             }
           });
@@ -2037,10 +1987,10 @@
           if (!primary) return { det: null, pose: null, ms: workerRes.ms || 0 };
 
           const rawDispCorners = [
-            [roi.x + primary.corners[0][0] * sx, roi.y + primary.corners[0][1] * sy],
-            [roi.x + primary.corners[1][0] * sx, roi.y + primary.corners[1][1] * sy],
-            [roi.x + primary.corners[2][0] * sx, roi.y + primary.corners[2][1] * sy],
-            [roi.x + primary.corners[3][0] * sx, roi.y + primary.corners[3][1] * sy]
+            [primary.corners[0][0] * sx, primary.corners[0][1] * sy],
+            [primary.corners[1][0] * sx, primary.corners[1][1] * sy],
+            [primary.corners[2][0] * sx, primary.corners[2][1] * sy],
+            [primary.corners[3][0] * sx, primary.corners[3][1] * sy]
           ];
           const graceSec = (msg.holdGraceMs || 950) * 0.001;
           solver.prepareFrame(primary.id, msg.nowSec, graceSec);
@@ -2072,15 +2022,14 @@
             worker = null;
           }
           ready = false;
-          inFlight = false;
+          appliedPowerMode = null;
           pending.clear();
         }
 
         return {
           isReady: () => ready,
-          isBusy: () => inFlight,
+          isBusy: () => pending.size > 0,
           whenReady: () => readyPromise,
-          setDictionary: () => {}, // Official WASM engine has all 587 tag36h11 codes built-in
           setPowerMode,
           setSmoothingPreset: p => solver.setSmoothingPreset(p),
           reset: () => solver.reset(),
@@ -2104,10 +2053,8 @@
           showHudCalibBtn: true,
           keepScreenAwake: true,
           vibrateOnLock: false,
-          roiTracking: true,
           procMaxPx: 440,
           smoothPreset: "balanced",
-          maxHamming: 2,
           holdGraceMs: 950,
           tagSizeCm: 16.0,
           focalFactor: 1.05,
@@ -2191,10 +2138,8 @@
             showHudCalibBtn: state.showHudCalibBtn,
             keepScreenAwake: state.keepScreenAwake,
             vibrateOnLock: state.vibrateOnLock,
-            roiTracking: state.roiTracking,
             procMaxPx: state.procMaxPx,
             smoothPreset: state.smoothPreset,
-            maxHamming: state.maxHamming,
             holdGraceMs: state.holdGraceMs,
             tagSizeCm: state.tagSizeCm,
             focalFactor: state.focalFactor,
@@ -2228,10 +2173,8 @@
           if (typeof data.showHudCalibBtn === "boolean") state.showHudCalibBtn = data.showHudCalibBtn;
           if (typeof data.keepScreenAwake === "boolean") state.keepScreenAwake = data.keepScreenAwake;
           if (typeof data.vibrateOnLock === "boolean") state.vibrateOnLock = data.vibrateOnLock;
-          if (typeof data.roiTracking === "boolean") state.roiTracking = data.roiTracking;
           if ([360, 440, 560, 640].includes(Number(data.procMaxPx))) state.procMaxPx = Number(data.procMaxPx);
           if (["instant", "balanced", "ultra"].includes(data.smoothPreset)) state.smoothPreset = data.smoothPreset;
-          if ([1, 2, 3].includes(Number(data.maxHamming))) state.maxHamming = Number(data.maxHamming);
           if ([450, 950, 1500].includes(Number(data.holdGraceMs))) state.holdGraceMs = Number(data.holdGraceMs);
           if (Number.isFinite(data.tagSizeCm) && data.tagSizeCm >= 1 && data.tagSizeCm <= 200) state.tagSizeCm = Number(data.tagSizeCm);
           if (Number.isFinite(data.focalFactor) && data.focalFactor >= 0.4 && data.focalFactor <= 3.0) {
@@ -2272,7 +2215,7 @@
           save();
         }
 
-        function exportJSON(customCodes) {
+        function exportJSON() {
           return JSON.stringify({
             app: "AprilTag36h11-6DoF",
             version: 4,
@@ -2285,10 +2228,8 @@
               showHudCalibBtn: state.showHudCalibBtn,
               keepScreenAwake: state.keepScreenAwake,
               vibrateOnLock: state.vibrateOnLock,
-              roiTracking: state.roiTracking,
               procMaxPx: state.procMaxPx,
               smoothPreset: state.smoothPreset,
-              maxHamming: state.maxHamming,
               holdGraceMs: state.holdGraceMs,
               tagSizeCm: state.tagSizeCm,
               focalFactor: state.focalFactor,
@@ -2297,12 +2238,11 @@
               printTagSizeCm: state.printTagSizeCm,
               printQuietMm: state.printQuietMm
             },
-            registry: state.registry,
-            customCodes: customCodes || null
+            registry: state.registry
           }, null, 2);
         }
 
-        function importJSON(obj, dict) {
+        function importJSON(obj) {
           if (!obj || obj.app !== "AprilTag36h11-6DoF") {
             return { ok: false, msg: "✘ ملف النسخة غير متوافق مع التطبيق." };
           }
@@ -2319,9 +2259,6 @@
               }
             }
             state.registry = cleanReg;
-          }
-          if (Array.isArray(obj.customCodes) && obj.customCodes.length > 0) {
-            dict.importFromText(obj.customCodes.join(", "));
           }
           save();
           return { ok: true, msg: "✔ تمت استعادة جميع الإعدادات والسجل بنجاح." };
@@ -2434,8 +2371,6 @@
         const mainCtx = mainCanvas.getContext("2d", { alpha: false });
         const procCanvas = document.createElement("canvas");
         const procCtx = procCanvas.getContext("2d", { willReadFrequently: true });
-        const roiCanvas = document.createElement("canvas");
-        const roiCtx = roiCanvas.getContext("2d", { willReadFrequently: true });
         const videoEl = document.createElement("video");
         videoEl.setAttribute("playsinline", "");
         videoEl.setAttribute("muted", "");
@@ -2523,6 +2458,7 @@
         const supportsRVFC = typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
         let rafTickCount = 0;
         let visionRunCount = 0;
+        let simJobSeq = 0;
 
         // Cached registry sizes map (updated only on registry edits, zero per-frame allocation)
         let regSizesCache = {};
@@ -3011,13 +2947,11 @@
                   h: ph,
                   dispW: frameDispW,
                   dispH: frameDispH,
-                  roiRect: null,
                   lockedId: latestDet ? latestDet.id : -1,
                   tagSizeCm: st.tagSizeCm,
                   manualOverride: st.manualSizeOverride,
                   regSizes: regSizesCache,
                   focalFactor: st.focalFactor,
-                  maxHamming: st.maxHamming,
                   holdGraceMs: st.holdGraceMs,
                   nowSec: frameNowMs * 0.001,
                   need3DCube: st.visualMode === "cube"
@@ -3033,15 +2967,6 @@
                     lastValidTime = doneNow;
                     quadSmoother.updateTarget(res.det.id, res.det.corners, doneNow);
                     if (quadSmoother.motionPx > 2.2 || wasUnlocked) lastMotionMs = doneNow;
-                    lastCalibSample = {
-                      pxW: res.pose.tagPixelsWidth,
-                      dispMax: Math.max(frameDispW, frameDispH),
-                      dispAspect: frameDispW / frameDispH,
-                      tagSizeCm: SecureStore.state.tagSizeCm
-                    };
-                    if (wasUnlocked && SecureStore.state.vibrateOnLock && navigator.vibrate) {
-                      try { navigator.vibrate(25); } catch (e) {}
-                    }
                     if (res.det.id !== SecureStore.state.lastTrackedId) {
                       SecureStore.state.lastTrackedId = res.det.id;
                       SecureStore.state.manualSizeOverride = false;
@@ -3049,6 +2974,18 @@
                         SecureStore.state.tagSizeCm = regSizesCache[String(res.det.id)];
                         syncSizeUI();
                       }
+                    }
+                    const activeCalibCm = (regSizesCache[String(res.det.id)] && !SecureStore.state.manualSizeOverride)
+                      ? regSizesCache[String(res.det.id)]
+                      : SecureStore.state.tagSizeCm;
+                    lastCalibSample = {
+                      pxW: res.pose.tagPixelsWidth,
+                      dispMax: Math.max(frameDispW, frameDispH),
+                      dispAspect: frameDispW / frameDispH,
+                      tagSizeCm: activeCalibCm
+                    };
+                    if (wasUnlocked && SecureStore.state.vibrateOnLock && navigator.vibrate) {
+                      try { navigator.vibrate(25); } catch (e) {}
                     }
                   } else if ((doneNow - lastValidTime) > SecureStore.state.holdGraceMs) {
                     latestDet = null;
@@ -3081,31 +3018,39 @@
               st.simDirty = true;
             }
             if (st.simDirty) {
-              st.simDirty = false;
               renderSimulatorScene(procCtx, pw, ph);
               mainCtx.drawImage(procCanvas, 0, 0, dispW, dispH);
+              if (vision.isBusy()) {
+                // Keep st.simDirty = true so completion of the active job triggers detection on the latest scene
+                loopRunning = false;
+                return;
+              }
+              st.simDirty = false;
               const imgData = procCtx.getImageData(0, 0, pw, ph);
               const simDispW = dispW, simDispH = dispH, simNow = nowMs;
+              const jobId = ++simJobSeq;
               const runSimDetect = () => {
-                if (SecureStore.state.cameraActive) return;
+                if (SecureStore.state.cameraActive || jobId !== simJobSeq) return;
                 vision.processFrameAsync({
                   buffer: imgData.data.buffer,
                   w: pw,
                   h: ph,
                   dispW: simDispW,
                   dispH: simDispH,
-                  roiRect: null,
                   lockedId: -1,
                   tagSizeCm: SecureStore.state.tagSizeCm,
                   manualOverride: SecureStore.state.manualSizeOverride,
                   regSizes: regSizesCache,
                   focalFactor: SecureStore.state.focalFactor,
-                  maxHamming: SecureStore.state.maxHamming,
                   holdGraceMs: SecureStore.state.holdGraceMs,
                   nowSec: simNow * 0.001,
                   need3DCube: SecureStore.state.visualMode === "cube"
                 }).then((res) => {
                   if (SecureStore.state.cameraActive) return;
+                  if (jobId !== simJobSeq) {
+                    if (SecureStore.state.simDirty) requestSimUpdate();
+                    return;
+                  }
                   lastProcMs = res.ms || 0;
                   visionRunCount++;
                   latestDet = res.det;
@@ -3113,14 +3058,21 @@
                   if (res.det && res.pose) {
                     lastValidTime = performance.now();
                     quadSmoother.updateTarget(res.det.id, res.det.corners, lastValidTime);
+                    const activeSimCm = (regSizesCache[String(res.det.id)] && !SecureStore.state.manualSizeOverride)
+                      ? regSizesCache[String(res.det.id)]
+                      : SecureStore.state.tagSizeCm;
                     lastCalibSample = {
                       pxW: res.pose.tagPixelsWidth,
                       dispMax: Math.max(simDispW, simDispH),
                       dispAspect: simDispW / simDispH,
-                      tagSizeCm: SecureStore.state.tagSizeCm
+                      tagSizeCm: activeSimCm
                     };
                   } else {
                     quadSmoother.reset();
+                  }
+                  if (SecureStore.state.simDirty) {
+                    requestSimUpdate();
+                    return;
                   }
                   mainCtx.drawImage(procCanvas, 0, 0, simDispW, simDispH);
                   setTextDirty(DOM.statusSpeed, "statusSpeed", `${lastProcMs.toFixed(1)}ms`);
@@ -3246,10 +3198,8 @@
           hudCalibBtn.classList.toggle("visible", st.cameraActive && st.showHudCalibBtn);
 
           document.getElementById("setPowerMode").value = st.powerMode;
-          document.getElementById("chkRoiTracking").checked = st.roiTracking;
           document.getElementById("setProcRes").value = String(st.procMaxPx);
           document.getElementById("setSmoothPreset").value = st.smoothPreset;
-          document.getElementById("setMaxHamming").value = String(st.maxHamming);
           document.getElementById("setHoldGraceMs").value = String(st.holdGraceMs);
           document.getElementById("setFocalManual").value = st.focalFactor.toFixed(4);
           document.getElementById("chkShowHudCalib").checked = st.showHudCalibBtn;
@@ -3276,7 +3226,7 @@
           document.getElementById("calibAspectWarn").classList.toggle("show", aspectMismatch);
 
           const maxId = dict.codes.length - 1;
-          document.getElementById("dictCountBadge").textContent = dict.isCustom ? `${dict.codes.length} كود مستورد` : `${dict.codes.length} كود مدمج`;
+          document.getElementById("dictCountBadge").textContent = `587 رسمي (0–${maxId} للطباعة)`;
           document.getElementById("hammingBadge").textContent = `>= ${dict.cachedMinHamming}`;
           document.getElementById("regIdRangeLabel").textContent = `رقم التاج (ID 0 - ${maxId})`;
           document.getElementById("studioStartIdLbl").textContent = `يبدأ من رقم ID (0 - ${maxId})`;
@@ -3656,11 +3606,6 @@
             syncAllUI();
             toast(`✔ المقاس الافتراضي: ${val.toFixed(1)} cm`);
           });
-          document.getElementById("chkRoiTracking").addEventListener("change", e => {
-            SecureStore.state.roiTracking = e.target.checked;
-            SecureStore.save();
-            syncAllUI();
-          });
           document.getElementById("setProcRes").addEventListener("change", e => {
             SecureStore.state.procMaxPx = Utils.parseIntSafe(e.target.value, 440);
             SecureStore.save();
@@ -3672,11 +3617,6 @@
             vision.setSmoothingPreset(SecureStore.state.smoothPreset);
             SecureStore.save();
             toast("✔ تم تحديث سرعة الاستجابة");
-          });
-          document.getElementById("setMaxHamming").addEventListener("change", e => {
-            SecureStore.state.maxHamming = Utils.parseIntSafe(e.target.value, 2);
-            SecureStore.save();
-            toast(`✔ تصحيح الأخطاء: ${SecureStore.state.maxHamming} بت`);
           });
           document.getElementById("setHoldGraceMs").addEventListener("change", e => {
             SecureStore.state.holdGraceMs = Utils.parseIntSafe(e.target.value, 950);
@@ -3751,79 +3691,70 @@
           });
 
           document.getElementById("btnSelfTest").addEventListener("click", async () => {
+            const testBtn = document.getElementById("btnSelfTest");
+            if (testBtn.disabled) return;
+            testBtn.disabled = true;
             const box = document.getElementById("selfTestResult");
             box.style.display = "block";
             box.textContent = "جاري تشغيل الاختبار عبر محرك AprilTag WASM الرسمي...";
             try {
-              await vision.whenReady();
-            } catch (e) {
-              box.textContent = "✘ تعذر تهيئة محرك AprilTag WASM.";
-              return;
-            }
-            const testId = SecureStore.state.simId;
-            const m10 = dict.getMatrix10x10(testId);
-            const tc = document.createElement("canvas");
-            tc.width = 240; tc.height = 240;
-            const tctx = tc.getContext("2d", { willReadFrequently: true });
-            const out = [`اختبار الزوايا (محرك AprilTag WASM الرسمي) — ID #${testId}:`];
-            let totalMs = 0;
-            for (const deg of [0, 45, 90, 180, 270]) {
-              tctx.fillStyle = "#ffffff";
-              tctx.fillRect(0, 0, 240, 240);
-              tctx.save();
-              tctx.translate(120, 120);
-              tctx.rotate((deg * Math.PI) / 180);
-              for (let r = 0; r < 10; r++) {
-                for (let c = 0; c < 10; c++) {
-                  tctx.fillStyle = m10[r][c] === 0 ? "#000000" : "#ffffff";
-                  tctx.fillRect(-70 + c * 14, -70 + r * 14, 14, 14);
+              try {
+                await vision.whenReady();
+              } catch (e) {
+                box.textContent = "✘ تعذر تهيئة محرك AprilTag WASM.";
+                return;
+              }
+              const testId = SecureStore.state.simId;
+              const m10 = dict.getMatrix10x10(testId);
+              const tc = document.createElement("canvas");
+              tc.width = 240; tc.height = 240;
+              const tctx = tc.getContext("2d", { willReadFrequently: true });
+              const out = [`اختبار الزوايا (محرك AprilTag WASM الرسمي) — ID #${testId}:`];
+              let totalMs = 0;
+              for (const deg of [0, 45, 90, 180, 270]) {
+                tctx.fillStyle = "#ffffff";
+                tctx.fillRect(0, 0, 240, 240);
+                tctx.save();
+                tctx.translate(120, 120);
+                tctx.rotate((deg * Math.PI) / 180);
+                for (let r = 0; r < 10; r++) {
+                  for (let c = 0; c < 10; c++) {
+                    tctx.fillStyle = m10[r][c] === 0 ? "#000000" : "#ffffff";
+                    tctx.fillRect(-70 + c * 14, -70 + r * 14, 14, 14);
+                  }
+                }
+                tctx.restore();
+                const img = tctx.getImageData(0, 0, 240, 240);
+                vision.reset();
+                const t0 = performance.now();
+                const res = await vision.processFrameAsync({
+                  buffer: img.data.buffer, w: 240, h: 240, dispW: 240, dispH: 240,
+                  lockedId: -1, tagSizeCm: 16.0, manualOverride: true, regSizes: {}, focalFactor: 1.05,
+                  holdGraceMs: 950, nowSec: t0 * 0.001, need3DCube: false
+                });
+                const dt = res.ms || (performance.now() - t0);
+                totalMs += dt;
+                if (res.det && res.det.id === testId && res.pose) {
+                  const expectedRoll = Utils.wrapAngle180(deg);
+                  const errDeg = Math.abs(Utils.wrapAngle180(res.pose.roll - expectedRoll));
+                  out.push(errDeg <= 10
+                    ? `✔ زاوية ${deg}° -> ID #${res.det.id} | Roll: ${res.pose.roll.toFixed(1)}° (${dt.toFixed(1)}ms)`
+                    : `⚠ زاوية ${deg}° -> ID صحيح لكن انحراف Roll: ${res.pose.roll.toFixed(1)}°`);
+                } else {
+                  out.push(`✘ زاوية ${deg}° -> فشل`);
                 }
               }
-              tctx.restore();
-              const img = tctx.getImageData(0, 0, 240, 240);
-              const t0 = performance.now();
-              const res = await vision.processFrameAsync({
-                buffer: img.data.buffer, w: 240, h: 240, dispW: 240, dispH: 240, roiRect: null,
-                lockedId: -1, tagSizeCm: 16.0, manualOverride: true, regSizes: {}, focalFactor: 1.05,
-                maxHamming: SecureStore.state.maxHamming, holdGraceMs: 950, nowSec: deg * 1.5, need3DCube: false
-              });
-              const dt = res.ms || (performance.now() - t0);
-              totalMs += dt;
-              if (res.det && res.det.id === testId && res.pose) {
-                const expectedRoll = Utils.wrapAngle180(deg);
-                const errDeg = Math.abs(Utils.wrapAngle180(res.pose.roll - expectedRoll));
-                out.push(errDeg <= 10
-                  ? `✔ زاوية ${deg}° -> ID #${res.det.id} | Roll: ${res.pose.roll.toFixed(1)}° (${dt.toFixed(1)}ms)`
-                  : `⚠ زاوية ${deg}° -> ID صحيح لكن انحراف Roll: ${res.pose.roll.toFixed(1)}°`);
-              } else {
-                out.push(`✘ زاوية ${deg}° -> فشل`);
-              }
+              out.push(`متوسط زمن الإطار: ${(totalMs / 5).toFixed(2)} ms`);
+              box.innerHTML = out.map(l => Utils.escapeHTML(l)).join("<br>");
+            } finally {
+              vision.reset();
+              testBtn.disabled = false;
+              if (!SecureStore.state.cameraActive) requestSimUpdate();
             }
-            out.push(`متوسط زمن الإطار: ${(totalMs / 5).toFixed(2)} ms`);
-            box.innerHTML = out.map(l => Utils.escapeHTML(l)).join("<br>");
-          });
-
-          document.getElementById("btnImportDict").addEventListener("click", () => {
-            const res = dict.importFromText(document.getElementById("dictImportInput").value);
-            const msg = document.getElementById("dictImportMsg");
-            msg.style.display = "block";
-            msg.style.color = res.ok ? "var(--emerald-bright)" : "var(--red)";
-            msg.textContent = res.msg;
-            if (res.ok) {
-              vision.setDictionary(dict.exportHexArray());
-              syncAllUI();
-              requestSimUpdate();
-            }
-          });
-          document.getElementById("btnResetDict").addEventListener("click", () => {
-            dict.resetDefault();
-            vision.setDictionary(dict.exportHexArray());
-            syncAllUI();
-            requestSimUpdate();
           });
 
           document.getElementById("btnExportBackup").addEventListener("click", () => {
-            const blob = new Blob([SecureStore.exportJSON(dict.exportHexArray())], { type: "application/json" });
+            const blob = new Blob([SecureStore.exportJSON()], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
@@ -3841,8 +3772,8 @@
             const reader = new FileReader();
             reader.onload = ev => {
               try {
-                const res = SecureStore.importJSON(Utils.safeJSONParse(ev.target.result), dict);
-                vision.setDictionary(dict.exportHexArray());
+                const res = SecureStore.importJSON(Utils.safeJSONParse(ev.target.result));
+                vision.setPowerMode(SecureStore.state.powerMode);
                 const msg = document.getElementById("backupStatusMsg");
                 msg.style.display = "block";
                 msg.style.color = res.ok ? "var(--emerald-bright)" : "var(--red)";
@@ -3873,8 +3804,7 @@
           document.getElementById("btnConfirmResetModal").addEventListener("click", () => {
             confirmModal.classList.remove("show");
             SecureStore.factoryReset();
-            dict.resetDefault();
-            vision.setDictionary(dict.exportHexArray());
+            vision.setPowerMode(SecureStore.state.powerMode);
             vision.reset();
             quadSmoother.reset();
             setSheetExpanded(false);
